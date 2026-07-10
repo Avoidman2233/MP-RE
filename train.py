@@ -125,6 +125,17 @@ def extend_cfg(cfg):
     cfg.TRAINER.MAPLE.PROMPT_DEPTH = 9  # Max 12, minimum 0, for 1 it will act as shallow MaPLe (J=1)
     cfg.DATASET.SUBSAMPLE_CLASSES = "all"  # all, base or new
 
+    # Minimal ATPROMPT config (needed by maple_atp.py, not used by MP-RE)
+    cfg.TRAINER.ATPROMPT = CN()
+    cfg.TRAINER.ATPROMPT.USE_ATPROMPT = False
+    cfg.TRAINER.ATPROMPT.ATT_NUM = 0
+    cfg.TRAINER.ATPROMPT.N_ATT1 = 4
+    cfg.TRAINER.ATPROMPT.N_ATT2 = 4
+    cfg.TRAINER.ATPROMPT.N_ATT3 = 4
+    cfg.TRAINER.ATPROMPT.ATT1_TEXT = "none"
+    cfg.TRAINER.ATPROMPT.ATT2_TEXT = "none"
+    cfg.TRAINER.ATPROMPT.ATT3_TEXT = "none"
+
     # Config for PromptSRC
     cfg.TRAINER.PROMPTSRC = CN()
     cfg.TRAINER.PROMPTSRC.N_CTX_VISION = 4  # number of context vectors at the vision branch

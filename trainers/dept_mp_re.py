@@ -113,11 +113,17 @@ class DePT_MP_RE(CoOp_MP_RE):
 
         if prec == "amp":
             with autocast():
-                loss, img_feat = model(image, label)
+                output = model(image, label)
         else:
-            loss, img_feat = model(image, label)
+            output = model(image, label)
 
-        total_loss = loss
+        # Handle both output patterns:
+        # - _forward_base: returns (loss, img_feat) during training
+        # - _forward_new / eval: returns logits tensor directly
+        if isinstance(output, tuple):
+            total_loss = output[0]
+        else:
+            total_loss = F.cross_entropy(output, label)
 
         optim.zero_grad()
         total_loss.backward()
