@@ -1,0 +1,11 @@
+output/
+runs/
+__pycache__/
+*.pyc
+*.pyo
+.slim/
+.DS_Store
+wandb/
+*.pth.tar
+*.pth
+checkpoints/
