@@ -18,60 +18,10 @@ from clip.simple_tokenizer import SimpleTokenizer as _Tokenizer
 from mpre.models.clip_utils import load_clip_to_cpu
 from mpre.models.text_encoder import TextEncoder
 from mpre.models.cross_attention import CrossAttentionAggregator
+from mpre.models.description_loader import load_gpt_descriptions as _load_gpt_descriptions, TEMPLATE_FILES
 from mpre.enhancement.losses import info_nce_loss
 
 _tokenizer = _Tokenizer()
-
-TEMPLATE_FILES = {
-    "OxfordPets": "pets_prompts_full.json", "OxfordFlowers": "flower_prompts_full.json",
-    "FGVCAircraft": "airplane_prompts_full.json", "StanfordCars": "cars_prompts_full.json",
-    "Food101": "food_prompts_full.json", "SUN397": "sun_prompts_full.json",
-    "DescribableTextures": "texture_prompts_full.json", "EuroSAT": "eurosat_prompts_full.json",
-    "UCF101": "ucf_prompts_full.json", "Caltech101": "cal_prompts_full.json",
-    "ImageNet": "imagenet_prompts_full.json",
-}
-
-
-def _load_gpt_descriptions(cfg, classnames, clip_model, ctx_dim, dtype):
-    mp = cfg.TRAINER.MP_RE
-    ds = cfg.DATASET.NAME
-    tf = TEMPLATE_FILES.get(ds)
-    if tf is None:
-        return None
-
-    # Support single-Q ablation
-    if getattr(mp, 'SINGLE_Q', False):
-        tf = tf.replace("_full", "_singleQ")
-
-    with open(f"templates/{tf}", "r") as f:
-        gpt_dict = json.load(f)
-
-    classnames_fmt = [name.replace("_", " ") for name in classnames]
-    tmp_clip = load_clip_to_cpu(cfg).cuda()
-
-    all_desc_features = []
-    max_len = 0
-    for name in classnames_fmt:
-        descs = gpt_dict.get(name, [name])
-        descs = descs[:mp.N_PROTO]
-        tokens = clip.tokenize(descs).cuda()
-        with torch.no_grad():
-            feats = tmp_clip.encode_text(tokens)
-            feats = feats / feats.norm(dim=-1, keepdim=True)
-        all_desc_features.append(feats)
-        max_len = max(max_len, feats.shape[0])
-
-    del tmp_clip
-    torch.cuda.empty_cache()
-
-    padded = torch.zeros(len(classnames), max_len, ctx_dim, dtype=dtype)
-    mask = torch.zeros(len(classnames), max_len, dtype=torch.bool)
-    for i, feats in enumerate(all_desc_features):
-        n = feats.shape[0]
-        padded[i, :n] = feats
-        mask[i, :n] = True
-
-    return padded, mask
 
 
 class ProtoPromptLearner_RE(nn.Module):
