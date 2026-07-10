@@ -20,11 +20,18 @@ from mpre.models.text_encoder import TextEncoder
 from mpre.models.cross_attention import CrossAttentionAggregator
 from mpre.models.description_loader import load_gpt_descriptions as _load_gpt_descriptions, TEMPLATE_FILES
 from mpre.enhancement.losses import info_nce_loss
+from mpre.enhancement.module import MPREModule
 
 _tokenizer = _Tokenizer()
 
 
 class ProtoPromptLearner_RE(nn.Module):
+    """CoOp prompt learner with MP-RE enhancement.
+
+    CoOp-specific: learnable context tokens (ctx) + token prefix/suffix.
+    MP-RE: delegated to self.mpre (MPREModule) for clean separation.
+    """
+
     def __init__(self, cfg, classnames, clip_model):
         super().__init__()
         n_cls = len(classnames)
@@ -35,9 +42,7 @@ class ProtoPromptLearner_RE(nn.Module):
         cfg_imsize = cfg.INPUT.SIZE[0]
         assert cfg_imsize == clip_imsize, f"cfg_imsize ({cfg_imsize}) must equal to clip_imsize ({clip_imsize})"
 
-        self.mp_cfg = cfg.TRAINER.MP_RE
-        self.n_aspects = self.mp_cfg.N_ASPECTS
-
+        # ── CoOp prompt construction ──
         ctx_vectors = torch.empty(n_ctx, ctx_dim, dtype=dtype)
         nn.init.normal_(ctx_vectors, std=0.02)
         self.ctx = nn.Parameter(ctx_vectors)
@@ -59,84 +64,63 @@ class ProtoPromptLearner_RE(nn.Module):
         self.tokenized_prompts = tokenized_prompts
         self.name_lens = name_lens
 
-        # Text prototypes: raw GPT description features
-        result = _load_gpt_descriptions(cfg, classnames, clip_model, ctx_dim, dtype)
-        if result is not None:
-            self.register_buffer("desc_features", result[0])
-            self.register_buffer("desc_mask", result[1])
+        # ── MP-RE: delegate to standalone module ──
+        self.mpre = MPREModule(cfg, classnames, clip_model)
 
-        # Multi-aspect aggregator for text prototypes
-        if self.n_aspects > 1:
-            self.text_aspect_agg = CrossAttentionAggregator(ctx_dim, self.n_aspects)
-        self.use_aspect = self.n_aspects > 1
-
-        # Mean text prototype (for regularization)
-        if result is not None:
-            mean_proto = result[0].sum(dim=1) / result[1].sum(dim=1, keepdim=True).clamp(min=1)
-            mean_proto = mean_proto / mean_proto.norm(dim=-1, keepdim=True)
-            self.register_buffer("text_prototype_mean", mean_proto)
-
-        # Multi-aspect visual prototype queries
-        if self.n_aspects > 1:
-            self.visual_aspect_queries = nn.Parameter(torch.randn(self.n_aspects, ctx_dim) * 0.02)
-        self.visual_proj = nn.Linear(ctx_dim, ctx_dim)
-
-        # Sigmoid gate
-        self.proto_gate = nn.Parameter(torch.zeros(n_cls, 1, dtype=dtype))
-
-        # Learnable fusion weight for text vs visual prototype
-        self.alpha_tv = nn.Parameter(torch.tensor(0.5, dtype=dtype))
+        # Backward-compat aliases (for code that accesses prompt_learner directly)
+        self.mp_cfg = cfg.TRAINER.MP_RE
+        self.n_aspects = self.mpre.n_aspects
 
     def forward(self):
+        """CoOp prompt construction (unchanged)."""
         ctx = self.ctx
         if ctx.dim() == 2:
             ctx = ctx.unsqueeze(0).expand(self.n_cls, -1, -1)
         prompts = torch.cat([self.token_prefix, ctx, self.token_suffix], dim=1)
         return prompts
 
+    # ═══ Delegation to MPREModule (backward-compatible interface) ═══
+
+    @property
+    def use_aspect(self):
+        return self.mpre.use_aspect
+
+    @property
+    def desc_features(self):
+        return self.mpre.desc_features
+
+    @property
+    def desc_mask(self):
+        return self.mpre.desc_mask
+
+    @property
+    def proto_gate(self):
+        return self.mpre.proto_gate
+
+    @property
+    def text_prototype_mean(self):
+        return self.mpre.text_prototype_mean
+
+    @property
+    def visual_aspect_queries(self):
+        return self.mpre.visual_aspect_queries
+
+    @property
+    def visual_proj(self):
+        return self.mpre.visual_proj
+
+    @property
+    def alpha_tv(self):
+        return self.mpre.alpha_tv
+
     def get_text_prototypes(self, indices=None):
-        if self.use_aspect:
-            feats = self.desc_features
-            mask = self.desc_mask
-            if indices is not None:
-                feats = feats[indices]
-                mask = mask[indices]
-            # Cross-attention: aspect queries attend to description features
-            aspects, attn = self.text_aspect_agg(feats)
-            # Mean over aspects for a single prototype
-            proto = aspects.mean(dim=1)
-            proto = proto / proto.norm(dim=-1, keepdim=True)
-            return proto
-        else:
-            proto = self.text_prototype_mean
-            if indices is not None:
-                proto = proto[indices]
-            return proto
+        return self.mpre.get_text_prototypes(indices)
 
     def get_aspect_prototypes(self, indices=None):
-        if not self.use_aspect:
-            proto = self.get_text_prototypes(indices)
-            return proto.unsqueeze(1)
-        feats = self.desc_features
-        if indices is not None:
-            feats = feats[indices]
-        aspects, attn = self.text_aspect_agg(feats)
-        aspects = aspects / aspects.norm(dim=-1, keepdim=True)
-        return aspects
+        return self.mpre.get_aspect_prototypes(indices)
 
     def compute_visual_prototype(self, image_features, labels):
-        n_cls_in_batch = labels.max().item() + 1
-        visual_protos = []
-        for c in range(n_cls_in_batch):
-            mask = (labels == c)
-            if mask.sum() > 0:
-                feats = image_features[mask]
-                proto = feats.mean(dim=0)
-                proto = proto / proto.norm(dim=-1, keepdim=True)
-                visual_protos.append(proto)
-            else:
-                visual_protos.append(torch.zeros(image_features.shape[-1], device=image_features.device))
-        return torch.stack(visual_protos)
+        return self.mpre.compute_visual_prototype(image_features, labels)
 
 
 class CustomCLIP_RE(nn.Module):
