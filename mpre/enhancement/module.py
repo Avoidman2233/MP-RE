@@ -59,6 +59,8 @@ class MPREModule(nn.Module):
         # ── Multi-aspect cross-attention aggregator ──
         if self.use_aspect:
             self.text_aspect_agg = CrossAttentionAggregator(self.dim, self.n_aspects)
+            # Convert to target dtype at construction (avoids _ensure_dtype race)
+            self.text_aspect_agg = self.text_aspect_agg.to(self.dtype)
 
         # ── Mean text prototype (fallback when n_aspects=1) ──
         if result is not None:
@@ -69,10 +71,10 @@ class MPREModule(nn.Module):
         # ── Visual prototype queries ──
         if self.use_aspect:
             self.visual_aspect_queries = nn.Parameter(
-                torch.randn(self.n_aspects, self.dim) * 0.02)
+                torch.randn(self.n_aspects, self.dim, dtype=self.dtype) * 0.02)
 
         # ── Visual projector ──
-        self.visual_proj = nn.Linear(self.dim, self.dim)
+        self.visual_proj = nn.Linear(self.dim, self.dim).to(self.dtype)
 
         # ── Per-class learnable sigmoid gate ──
         self.proto_gate = nn.Parameter(torch.zeros(self.n_cls, 1, dtype=self.dtype))
