@@ -14,6 +14,12 @@ from torch.cuda.amp import GradScaler, autocast
 from clip import clip
 from clip.simple_tokenizer import SimpleTokenizer as _Tokenizer
 
+# Shared modules (extracted from this file — see mpre/models/)
+from mpre.models.clip_utils import load_clip_to_cpu
+from mpre.models.text_encoder import TextEncoder
+from mpre.models.cross_attention import CrossAttentionAggregator
+from mpre.enhancement.losses import info_nce_loss
+
 _tokenizer = _Tokenizer()
 
 TEMPLATE_FILES = {
@@ -24,79 +30,6 @@ TEMPLATE_FILES = {
     "UCF101": "ucf_prompts_full.json", "Caltech101": "cal_prompts_full.json",
     "ImageNet": "imagenet_prompts_full.json",
 }
-
-
-def load_clip_to_cpu(cfg):
-    backbone_name = cfg.MODEL.BACKBONE.NAME
-    url = clip._MODELS[backbone_name]
-    model_path = clip._download(url)
-    try:
-        model = torch.jit.load(model_path, map_location="cpu").eval()
-        state_dict = None
-    except RuntimeError:
-        state_dict = torch.load(model_path, map_location="cpu", weights_only=False)
-    design_details = {"trainer": 'CoOp', "vision_depth": 0,
-                      "language_depth": 0, "vision_ctx": 0, "language_ctx": 0}
-    model = clip.build_model(state_dict or model.state_dict(), design_details)
-    return model
-
-
-class TextEncoder(nn.Module):
-    def __init__(self, clip_model):
-        super().__init__()
-        self.transformer = clip_model.transformer
-        self.positional_embedding = clip_model.positional_embedding
-        self.ln_final = clip_model.ln_final
-        self.text_projection = clip_model.text_projection
-        self.dtype = clip_model.dtype
-
-    def forward(self, prompts, tokenized_prompts):
-        x = prompts + self.positional_embedding.type(self.dtype)
-        x = x.permute(1, 0, 2)
-        x = self.transformer(x)
-        x = x.permute(1, 0, 2)
-        x = self.ln_final(x).type(self.dtype)
-        x = x[torch.arange(x.shape[0]), tokenized_prompts.argmax(dim=-1)] @ self.text_projection
-        return x
-
-
-class CrossAttentionAggregator(nn.Module):
-    def __init__(self, dim, n_aspects=4, n_heads=4):
-        super().__init__()
-        self.n_aspects = n_aspects
-        self.aspect_queries = nn.Parameter(torch.randn(n_aspects, dim) * 0.02)
-        head_dim = dim // n_heads
-        self.n_heads = n_heads
-        self.head_dim = head_dim
-        self.scale = head_dim ** -0.5
-        self.q_proj = nn.Linear(dim, dim)
-        self.k_proj = nn.Linear(dim, dim)
-        self.v_proj = nn.Linear(dim, dim)
-        self.out_proj = nn.Linear(dim, dim)
-        self._dtype_set = False
-
-    def _ensure_dtype(self, proto_feats):
-        if not self._dtype_set:
-            dt = proto_feats.dtype
-            self.aspect_queries.data = self.aspect_queries.data.to(dt)
-            self.q_proj = self.q_proj.to(dt)
-            self.k_proj = self.k_proj.to(dt)
-            self.v_proj = self.v_proj.to(dt)
-            self.out_proj = self.out_proj.to(dt)
-            self._dtype_set = True
-
-    def forward(self, proto_feats):
-        self._ensure_dtype(proto_feats)
-        B, N, D = proto_feats.shape
-        q = self.aspect_queries.unsqueeze(0).expand(B, -1, -1)
-        q = self.q_proj(q).view(B, self.n_aspects, self.n_heads, self.head_dim).transpose(1, 2)
-        k = self.k_proj(proto_feats).view(B, N, self.n_heads, self.head_dim).transpose(1, 2)
-        v = self.v_proj(proto_feats).view(B, N, self.n_heads, self.head_dim).transpose(1, 2)
-        attn = (q @ k.transpose(-1, -2)) * self.scale
-        attn = attn.softmax(dim=-1)
-        out = (attn @ v).transpose(1, 2).contiguous().view(B, self.n_aspects, D)
-        out = self.out_proj(out)
-        return out, attn.mean(dim=1)
 
 
 def _load_gpt_descriptions(cfg, classnames, clip_model, ctx_dim, dtype):
@@ -331,15 +264,6 @@ class CoOp_MP_RE(TrainerX):
     def build_data_loader(self):
         return super().build_data_loader()
 
-    def info_nce_loss(self, text_proto, visual_proto, temperature=0.07):
-        visual_proto = visual_proto.to(text_proto.dtype)
-        n = text_proto.shape[0]
-        labels = torch.arange(n, device=text_proto.device)
-        logits = text_proto @ visual_proto.t() / temperature
-        loss_t2v = F.cross_entropy(logits, labels)
-        loss_v2t = F.cross_entropy(logits.t(), labels)
-        return (loss_t2v + loss_v2t) / 2
-
     def aspect_diversity_loss(self, aspects):
         """Diversity loss — supports multiple formulations via DIV_TYPE config.
 
@@ -427,7 +351,7 @@ class CoOp_MP_RE(TrainerX):
                 torch.arange(visual_proto.shape[0], device=self.device))
 
             if visual_proto.shape[0] >= 2:
-                infonce = self.info_nce_loss(text_proto_for_alignment, visual_proto)
+                infonce = info_nce_loss(text_proto_for_alignment, visual_proto)
                 total_loss = total_loss + self.infonce_weight * infonce
 
         if self.model.prompt_learner.use_aspect:
