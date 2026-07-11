@@ -427,7 +427,7 @@ class SimpleTrainer(TrainerBase):
         # self.close_writer()
 
     def after_epoch(self):
-        last_epoch = (self.epoch + 1) == self.max_epoch
+        last_epoch = self.epoch == self.max_epoch
         do_test = not self.cfg.TEST.NO_TEST
         meet_checkpoint_freq = (
             (self.epoch + 1) % self.cfg.TRAIN.CHECKPOINT_FREQ == 0
