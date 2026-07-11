@@ -99,14 +99,6 @@ def generate_tasks():
                 "nctx_override":"TRAINER.MAPLE.N_CTX",
                 "extra_opts":mp_re_opts(),
             })
-            # PromptSRC+MP-RE
-            tasks.append({
-                "method":"PromptSRC_MP_RE","trainer":"PromptSRC_MP_RE","cfg_trainer":"PromptSRC",
-                "cfg":"vit_b16_c2_ep50_batch4_4+4ctx_few_shot",
-                "dataset":ds,"nctx":4,"epo":50,"seed":seed,
-                "nctx_override":"TRAINER.PROMPTSRC.N_CTX_VISION",
-                "extra_opts":"TRAINER.PROMPTSRC.N_CTX_TEXT 4 TRAINER.MP_RE.USE_PROTOTYPE True",
-            })
     return tasks
 
 # ─── Train / Test ────────────────────────────────────────────────────
@@ -206,20 +198,22 @@ def main():
     mp.set_start_method("spawn", force=True)
 
     tasks = generate_tasks()
-    print(f"MP-RE Pipeline: {len(tasks)} tasks (5 methods x 10 datasets x 3 seeds)")
+    print(f"MP-RE Pipeline: {len(tasks)} tasks (4 methods x 10 datasets x 3 seeds)")
     if CLEAN_MODE:
         print(f"  --rm: cleaning all old output dirs before training")
         for t in tasks:
             clean_old_checkpoints(t)
 
-    for m in ["CoOp_MP_RE","CoCoOp_MP_RE","DePT_MP_RE","MaPLe_MP_RE","PromptSRC_MP_RE"]:
+    for m in ["CoOp_MP_RE","CoCoOp_MP_RE","DePT_MP_RE","MaPLe_MP_RE"]:
         print(f"  {m}: {sum(1 for t in tasks if t['method']==m)}")
 
-    max_g0 = max(1, (GPU_MEM[0] - MEM_HEADROOM) // MEM_PER_TASK)
-    max_g1 = max(1, (GPU_MEM[1] - MEM_HEADROOM) // MEM_PER_TASK)
+    # GPU scheduling: large VRAM datasets → GPU1 (5090, 32GB), small → GPU0 (4090, 24GB)
+    LARGE_DS = {"food101","ucf101","sun397","stanford_cars","fgvc_aircraft"}
+    max_g0 = 4  # 4090: 4 concurrent for small datasets
+    max_g1 = 3  # 5090: 3 concurrent for large datasets (~7GB/task)
     work = []
-    for i, t in enumerate(tasks):
-        gpu = 0 if i % (max_g0 + max_g1) < max_g0 else 1
+    for t in tasks:
+        gpu = 1 if t["dataset"] in LARGE_DS else 0
         work.append((t, gpu))
     g0c = sum(1 for _, g in work if g == 0)
     g1c = sum(1 for _, g in work if g == 1)
@@ -245,7 +239,7 @@ def main():
             best[r["method"]][r["dataset"]] = max(best[r["method"]][r["dataset"]], r["hm"])
 
     print("\n=== MP-RE RESULTS (best seed HM, aspect_div=0.1) ===")
-    for m in ["CoOp_MP_RE","CoCoOp_MP_RE","DePT_MP_RE","MaPLe_MP_RE","PromptSRC_MP_RE"]:
+    for m in ["CoOp_MP_RE","CoCoOp_MP_RE","DePT_MP_RE","MaPLe_MP_RE"]:
         avg = sum(vals)/len(vals) if vals else 0
         print(f"  {m}: avg={avg:.2f}")
         per_ds = "  ".join(f"{S.get(ds,ds)}:{best[m].get(ds,0):.1f}" for ds in DS_LIST)
