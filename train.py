@@ -28,7 +28,6 @@ import trainers.coop
 import trainers.cocoop
 import trainers.dept
 import trainers.maple
-import trainers.promptsrc
 import trainers.zsclip
 
 # MP-RE variants
@@ -36,7 +35,6 @@ import trainers.coop_mp_re
 import trainers.cocoop_mp_re
 import trainers.dept_mp_re
 import trainers.maple_mp_re
-import trainers.promptsrc_mp_re
 
 # MetaProto variants (experimental)
 import trainers.coop_metaproto

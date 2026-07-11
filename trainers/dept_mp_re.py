@@ -150,7 +150,7 @@ class DePT_MP_RE(CoOp_MP_RE):
         self.model.to(self.device)
         self.optim = build_optimizer(self.model, cfg.OPTIM)
         self.sched = build_lr_scheduler(self.optim, cfg.OPTIM)
-        self.register_model("PromptLearner", self.model, self.optim, self.sched)
+        self.register_model("prompt_learner", self.model, self.optim, self.sched)
         self.scaler = GradScaler() if cfg.TRAINER.COOP.PREC == "amp" else None
         self.mp_cfg = cfg.TRAINER.MP_RE
 

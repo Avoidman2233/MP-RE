@@ -38,12 +38,11 @@ METHODS = {
     "CoCoOp_MP_RE":     {"cfg": "configs/trainers/CoCoOp/vit_b16_c4_ep10_batch1_ctxv1.yaml", "nctx": 2},
     "DePT_MP_RE":       {"cfg": "configs/trainers/DePT/vit_b16_ep20_bs4_lr35.yaml",          "nctx": 2},
     "MaPLe_MP_RE":      {"cfg": "configs/trainers/MaPLe/vit_b16_c2_ep5_batch4_2ctx.yaml",     "nctx": 2},
-    "PromptSRC_MP_RE":  {"cfg": "configs/trainers/PromptSRC/vit_b16_c2_ep20_batch4_4+4ctx.yaml","nctx": 2},
 }
 
 GPU_CONFIG = {
-    0: {"cuda": "0", "workers": 5, "label": "4090-24GB"},
-    1: {"cuda": "1", "workers": 7, "label": "5090-32GB"},
+    0: {"cuda": "0", "workers": 3, "label": "4090-24GB"},
+    1: {"cuda": "1", "workers": 4, "label": "5090-32GB"},
 }
 
 
@@ -103,8 +102,6 @@ def worker(task):
     )
     if method == "MaPLe_MP_RE":
         common += f" TRAINER.MAPLE.N_CTX {nctx}"
-    elif method == "PromptSRC_MP_RE":
-        common += f" TRAINER.PROMPTSRC.N_CTX_VISION {nctx} TRAINER.PROMPTSRC.N_CTX_TEXT {nctx}"
 
     # Step 1: Train
     train_acc = run_cmd(f"{PY} train.py {common} OPTIM.MAX_EPOCH 1", PROJ, env, timeout=3600)
