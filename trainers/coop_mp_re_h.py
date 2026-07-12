@@ -67,7 +67,6 @@ class CoOp_MP_RE_H(CoOp_MP_RE):
         self.mp_cfg = cfg.TRAINER.MP_RE
         self.use_visual = getattr(self.mp_cfg, 'USE_VISUAL', True)
         self.infonce_weight = getattr(self.mp_cfg, 'INFONCE_WEIGHT', 0.1)
-        self.aspect_div_weight = getattr(self.mp_cfg, 'ASPECT_DIV_WEIGHT', 0.05)
         self.hard_K = getattr(self.mp_cfg, 'HARD_K', 3)
         self.hard_margin = getattr(self.mp_cfg, 'HARD_MARGIN', 0.3)
         self.hard_weight = getattr(self.mp_cfg, 'HARD_WEIGHT', 0.05)
@@ -120,11 +119,6 @@ class CoOp_MP_RE_H(CoOp_MP_RE):
 
                 hard_loss = self.hard_negative_loss(text_proto, visual_proto)
                 total_loss = total_loss + self.hard_weight * hard_loss
-
-        if self.model.prompt_learner.use_aspect:
-            aspects = self.model.prompt_learner.get_aspect_prototypes()
-            div_loss = self.aspect_diversity_loss(aspects)
-            total_loss = total_loss + self.aspect_div_weight * div_loss
 
         self.model_backward_and_update(total_loss)
 

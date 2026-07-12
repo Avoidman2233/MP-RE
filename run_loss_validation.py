@@ -38,7 +38,7 @@ CONFIGS = {
     },
     "new": {
         "desc": "INFONCE=0.5_DIV=proto_lvl",
-        "extra_opts": f"TRAINER.MP_RE.INFONCE_WEIGHT 0.5 TRAINER.MP_RE.DIV_TYPE proto_lvl {BASE_MP_RE}",
+        "extra_opts": f"TRAINER.MP_RE.INFONCE_WEIGHT 0.5 {BASE_MP_RE}",
     },
 }
 
@@ -58,7 +58,6 @@ def parse_epoch_data_from_log(log_path):
         r'ce\s+[\d.]+\s+\(([\d.]+)\)'
     )
     nce_pattern = re.compile(r'nce\s+[\d.]+\s+\(([\d.]+)\)')
-    div_pattern = re.compile(r'div\s+[\d.]+\s+\(([\d.]+)\)')
 
     epochs = {}
     with open(log_path) as f:
@@ -74,9 +73,6 @@ def parse_epoch_data_from_log(log_path):
                 nm = nce_pattern.search(line)
                 if nm:
                     epochs[ep]["nce"] = float(nm.group(1))
-                dm = div_pattern.search(line)
-                if dm:
-                    epochs[ep]["div"] = float(dm.group(1))
     return sorted(epochs.values(), key=lambda x: x["epoch"])
 
 

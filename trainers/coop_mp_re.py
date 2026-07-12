@@ -193,77 +193,9 @@ class CoOp_MP_RE(TrainerX):
         self.mp_cfg = cfg.TRAINER.MP_RE
         self.use_visual = getattr(self.mp_cfg, 'USE_VISUAL', True)
         self.infonce_weight = getattr(self.mp_cfg, 'INFONCE_WEIGHT', 0.1)
-        self.aspect_div_weight = getattr(self.mp_cfg, 'ASPECT_DIV_WEIGHT', 0.05)
 
     def build_data_loader(self):
         return super().build_data_loader()
-
-    def aspect_diversity_loss(self, aspects):
-        """Diversity loss — supports multiple formulations via DIV_TYPE config.
-
-        DIV_TYPE options:
-          'abs_cos'   (default/original): mean absolute cosine similarity
-          'sq_cos'    : mean squared cosine (penalizes high sim harder)
-          'proto_lvl' : operate on prototype-level (N_PROTO×N_PROTO instead of aspect-level)
-          'von_neumann': spectral entropy (maximize effective rank)
-          'max_suppress': penalize only the most similar pair
-          'contrastive': InfoNCE-style push between aspects
-        """
-        n_cls, n_asp, dim = aspects.shape
-        div_type = getattr(self.mp_cfg, 'DIV_TYPE', 'abs_cos')
-
-        if div_type == 'abs_cos':
-            sim = aspects @ aspects.transpose(-1, -2)
-            mask = 1 - torch.eye(n_asp, device=aspects.device).unsqueeze(0)
-            return (sim * mask).abs().mean()
-
-        elif div_type == 'sq_cos':
-            sim = aspects @ aspects.transpose(-1, -2)
-            mask = 1 - torch.eye(n_asp, device=aspects.device).unsqueeze(0)
-            return (sim * mask).pow(2).mean()
-
-        elif div_type == 'proto_lvl':
-            # Operate on raw GPT description features (N_PROTO per class)
-            protos = self.model.prompt_learner.desc_features  # (n_cls, N_PROTO, dim)
-            protos_n = F.normalize(protos, dim=-1)
-            n_proto = protos_n.shape[1]
-            sim = protos_n @ protos_n.transpose(-1, -2)
-            mask = 1 - torch.eye(n_proto, device=protos_n.device).unsqueeze(0)
-            return (sim * mask).abs().mean()
-
-        elif div_type == 'von_neumann':
-            # Maximize effective rank via spectral entropy on raw desc features
-            protos = self.model.prompt_learner.desc_features
-            protos_n = F.normalize(protos, dim=-1)
-            n_cls_actual = protos_n.shape[0]
-            gram = protos_n @ protos_n.transpose(-1, -2)  # (n_cls, N, N)
-            losses = []
-            for c in range(n_cls_actual):
-                S = torch.linalg.svdvals(gram[c].float())  # SVD requires fp32
-                S = S / (S.sum() + 1e-8)
-                entropy = -(S * torch.log(S + 1e-8)).sum()
-                losses.append(-entropy)
-            return torch.stack(losses).mean()
-
-        elif div_type == 'max_suppress':
-            sim = aspects @ aspects.transpose(-1, -2)
-            mask = 1 - torch.eye(n_asp, device=aspects.device).unsqueeze(0)
-            sim_masked = sim * mask + mask * (-1e9)  # diag → -inf
-            return sim_masked.max(dim=-1)[0].mean()  # only worst pair
-
-        elif div_type == 'contrastive':
-            # InfoNCE-style: each aspect is a "class", push aspects apart
-            aspects_n = F.normalize(aspects, dim=-1)  # (n_cls, n_asp, dim)
-            temperature = getattr(self.mp_cfg, 'DIV_TEMP', 0.1)
-            loss = 0.0
-            for c in range(n_cls):
-                logits = aspects_n[c] @ aspects_n[c].t() / temperature  # (n_asp, n_asp)
-                labels = torch.arange(n_asp, device=aspects_n.device)
-                loss += F.cross_entropy(logits, labels)
-            return loss / n_cls
-
-        else:
-            raise ValueError(f"Unknown DIV_TYPE: {div_type}")
 
     def before_train(self):
         super().before_train()
@@ -283,7 +215,6 @@ class CoOp_MP_RE(TrainerX):
 
         total_loss = ce_loss
         infonce_val = None
-        div_loss_val = None
 
         if self.use_visual:
             visual_proto = self.model.prompt_learner.compute_visual_prototype(img_feat, label)
@@ -293,15 +224,6 @@ class CoOp_MP_RE(TrainerX):
                 infonce_val = info_nce_loss(text_proto_for_alignment, visual_proto)
                 total_loss = total_loss + self.infonce_weight * infonce_val
 
-        if self.model.prompt_learner.use_aspect:
-            div_type = getattr(self.mp_cfg, 'DIV_TYPE', 'proto_lvl')
-            if div_type == 'proto_lvl' and hasattr(self.model.prompt_learner, 'desc_features'):
-                div_input = self.model.prompt_learner.desc_features
-            else:
-                div_input = self.model.prompt_learner.get_aspect_prototypes()
-            div_loss_val = self.aspect_diversity_loss(div_input)
-            total_loss = total_loss + self.aspect_div_weight * div_loss_val
-
         self.model_backward_and_update(total_loss)
 
         loss_summary = {
@@ -309,11 +231,10 @@ class CoOp_MP_RE(TrainerX):
             "ce": ce_loss.item(),
             "acc": compute_accuracy(output, label)[0].item(),
             "nce": infonce_val.item() if infonce_val is not None else 0.0,
-            "div": div_loss_val.item() if div_loss_val is not None else 0.0,
         }
 
         # Accumulate for epoch-level averaging
-        for k in ("loss", "ce", "nce", "div"):
+        for k in ("loss", "ce", "nce"):
             if k not in self.epoch_losses:
                 self.epoch_losses[k] = []
             self.epoch_losses[k].append(loss_summary[k])

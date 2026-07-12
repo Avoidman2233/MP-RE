@@ -24,7 +24,7 @@ from torch.nn import functional as F
 
 from mpre.models.cross_attention import CrossAttentionAggregator
 from mpre.models.description_loader import load_gpt_descriptions
-from mpre.enhancement.losses import info_nce_loss, aspect_diversity_loss
+from mpre.enhancement.losses import info_nce_loss
 
 
 class MPREModule(nn.Module):
@@ -172,7 +172,7 @@ class MPREModule(nn.Module):
         return torch.stack(visual_protos)
 
     def compute_extra_losses(self, text_features, image_features, labels):
-        """Compute MP-RE auxiliary losses: InfoNCE + Aspect Diversity.
+        """Compute MP-RE auxiliary losses: InfoNCE.
 
         Args:
             text_features: (batch, dim) — unused (kept for API compatibility)
@@ -180,7 +180,7 @@ class MPREModule(nn.Module):
             labels: (batch,) — class labels
 
         Returns:
-            dict with keys 'infonce' and/or 'aspect_div'
+            dict with key 'infonce'
         """
         losses = {}
         if self.use_visual and image_features is not None:
@@ -189,9 +189,5 @@ class MPREModule(nn.Module):
                 text_proto = self.get_text_prototypes(
                     torch.arange(visual_proto.shape[0], device=visual_proto.device))
                 losses['infonce'] = info_nce_loss(text_proto, visual_proto)
-
-        if self.use_aspect:
-            aspects = self.get_aspect_prototypes()
-            losses['aspect_div'] = aspect_diversity_loss(aspects)
 
         return losses

@@ -139,7 +139,6 @@ class DePT_MP_RE(CoOp_MP_RE):
                 pass
 
         infonce_val = None
-        div_val = None
         if img_feat is not None and self.use_visual:
             visual_proto = model.prompt_learner.compute_visual_prototype(img_feat, label)
             text_proto_for_alignment = model.prompt_learner.get_text_prototypes(
@@ -149,15 +148,6 @@ class DePT_MP_RE(CoOp_MP_RE):
                 infonce_val = info_nce_loss(text_proto_for_alignment, visual_proto)
                 total_loss = total_loss + self.infonce_weight * infonce_val
 
-        if model.prompt_learner.use_aspect:
-            div_type = getattr(self.mp_cfg, 'DIV_TYPE', 'proto_lvl')
-            if div_type == 'proto_lvl' and hasattr(model.prompt_learner, 'desc_features'):
-                div_input = model.prompt_learner.desc_features
-            else:
-                div_input = model.prompt_learner.get_aspect_prototypes()
-            div_val = self.aspect_diversity_loss(div_input)
-            total_loss = total_loss + self.aspect_div_weight * div_val
-
         optim.zero_grad()
         total_loss.backward()
         optim.step()
@@ -165,8 +155,6 @@ class DePT_MP_RE(CoOp_MP_RE):
         loss_summary = {"loss": total_loss.item()}
         if infonce_val is not None:
             loss_summary["nce"] = infonce_val.item()
-        if div_val is not None:
-            loss_summary["div"] = div_val.item()
 
         if (self.batch_idx + 1) == self.num_batches:
             self.update_lr()
@@ -194,7 +182,6 @@ class DePT_MP_RE(CoOp_MP_RE):
         self.mp_cfg = cfg.TRAINER.MP_RE
         self.use_visual = getattr(self.mp_cfg, 'USE_VISUAL', True)
         self.infonce_weight = getattr(self.mp_cfg, 'INFONCE_WEIGHT', 0.1)
-        self.aspect_div_weight = getattr(self.mp_cfg, 'ASPECT_DIV_WEIGHT', 0.05)
 
     def load_model(self, directory, epoch=None):
         if not directory:

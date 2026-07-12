@@ -42,12 +42,12 @@ def aggregate_seeds(seeds_dict):
             e = ep["epoch"]
             if e not in epoch_data:
                 epoch_data[e] = {}
-            for k in ("loss", "ce", "nce", "div"):
+            for k in ("loss", "ce", "nce"):
                 if k in ep and ep[k] is not None:
                     epoch_data[e].setdefault(k, []).append(ep[k])
 
     result = {"epochs": sorted(epoch_data.keys())}
-    for k in ("loss", "ce", "nce", "div"):
+    for k in ("loss", "ce", "nce"):
         means, stds = [], []
         for e in result["epochs"]:
             vals = epoch_data[e].get(k, [])
@@ -66,13 +66,13 @@ def plot_loss_curves(results):
     if not HAS_MPL:
         return
 
-    fig, axes = plt.subplots(2, 2, figsize=(14, 10))
-    metrics = [("loss", "Total Loss"), ("ce", "CE Loss"), ("nce", "InfoNCE Loss"), ("div", "Diversity Loss")]
+    fig, axes = plt.subplots(1, 3, figsize=(18, 5))
+    metrics = [("loss", "Total Loss"), ("ce", "CE Loss"), ("nce", "InfoNCE Loss")]
     colors = {"old": "#3498db", "new": "#e74c3c"}
-    labels = {"old": "INFONCE=0.1 DIV=abs_cos", "new": "INFONCE=0.5 DIV=proto_lvl"}
+    labels = {"old": "INFONCE=0.1", "new": "INFONCE=0.5"}
 
     for idx, (metric, title) in enumerate(metrics):
-        ax = axes[idx // 2, idx % 2]
+        ax = axes[idx]
         for ck in ("old", "new"):
             if ck not in results:
                 continue
@@ -164,59 +164,6 @@ def plot_nce_evolution(results):
     print(f"  Saved {PLOT_DIR}/nce_evolution.png")
 
 
-def plot_div_analysis(results):
-    """Diversity loss: evolution + histogram."""
-    if not HAS_MPL:
-        return
-
-    colors = {"old": "#3498db", "new": "#e74c3c"}
-    labels = {"old": "abs_cos (broken)", "new": "proto_lvl"}
-
-    fig, axes = plt.subplots(1, 2, figsize=(14, 5))
-
-    # Left: div evolution
-    ax = axes[0]
-    for ck in ("old", "new"):
-        if ck not in results:
-            continue
-        agg = results[ck]
-        ep = agg["epochs"]
-        d = agg["div"]["mean"]
-        ds = agg["div"]["std"]
-        valid = [(i, v, s) for i, (v, s) in enumerate(zip(d, ds)) if v is not None]
-        if valid:
-            ix = [ep[v[0]] for v in valid]
-            ax.plot(ix, [v[1] for v in valid], label=labels[ck], color=colors[ck], linewidth=1.5)
-            ax.fill_between(ix, [v[1]-v[2] for v in valid], [v[1]+v[2] for v in valid],
-                           alpha=0.15, color=colors[ck])
-    ax.set_xlabel("Epoch")
-    ax.set_ylabel("Diversity Loss")
-    ax.set_title("Diversity Loss Evolution")
-    ax.legend()
-    ax.grid(True, alpha=0.3)
-
-    # Right: div value distribution across epochs
-    ax = axes[1]
-    for ck in ("old", "new"):
-        if ck not in results:
-            continue
-        agg = results[ck]
-        d = [v for v in agg["div"]["mean"] if v is not None]
-        if d:
-            ax.hist(d, bins=min(20, len(d)//5+1), alpha=0.5, label=labels[ck], color=colors[ck])
-
-    ax.set_xlabel("Diversity Loss (per-epoch avg)")
-    ax.set_ylabel("Frequency")
-    ax.set_title("Div Loss Distribution across Epochs")
-    ax.legend()
-    ax.grid(True, alpha=0.3)
-
-    plt.tight_layout()
-    plt.savefig(os.path.join(PLOT_DIR, "div_analysis.png"), dpi=150)
-    plt.close()
-    print(f"  Saved {PLOT_DIR}/div_analysis.png")
-
-
 def print_accuracy_table(results):
     """Final accuracy comparison."""
     print("\n" + "=" * 70)
@@ -268,7 +215,7 @@ def print_loss_summary(aggregated, results):
             print("  No epoch data")
             continue
         first, last = ep[0], ep[-1]
-        for k in ("loss", "ce", "nce", "div"):
+        for k in ("loss", "ce", "nce"):
             m = agg[k]["mean"]
             if m and m[0] is not None and m[-1] is not None:
                 delta = m[-1] - m[0]
@@ -302,7 +249,6 @@ def main():
         print("\nGenerating plots ...")
         plot_loss_curves(aggregated)
         plot_nce_evolution(aggregated)
-        plot_div_analysis(aggregated)
         print(f"\nPlots saved to {PLOT_DIR}/")
     else:
         print("\nmatplotlib not installed — pip install matplotlib for plots")

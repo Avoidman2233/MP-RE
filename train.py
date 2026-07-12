@@ -174,9 +174,6 @@ def extend_cfg(cfg):
     cfg.TRAINER.MP_RE.PROTO_AGG_METHOD = "mean"
     cfg.TRAINER.MP_RE.PROTO_WEIGHT = 1.0
     cfg.TRAINER.MP_RE.INFONCE_WEIGHT = 0.5   # increased from 0.1 — was too small relative to CE
-    cfg.TRAINER.MP_RE.ASPECT_DIV_WEIGHT = 0.05
-    cfg.TRAINER.MP_RE.DIV_TYPE = "proto_lvl"  # proto_lvl: raw desc features (works); abs_cos: broken (gradient=0 via cross-attn)
-    cfg.TRAINER.MP_RE.DIV_TEMP = 0.1          # temperature for contrastive div
     cfg.TRAINER.MP_RE.SINGLE_Q = False        # True: use singleQ prompts only
 
     # Config for independent Vision Language prompting (independent-vlp)
