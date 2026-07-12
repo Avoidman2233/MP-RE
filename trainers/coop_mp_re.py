@@ -265,6 +265,10 @@ class CoOp_MP_RE(TrainerX):
         else:
             raise ValueError(f"Unknown DIV_TYPE: {div_type}")
 
+    def before_train(self):
+        super().before_train()
+        self.epoch_losses = {}  # accumulated per epoch
+
     def forward_backward(self, batch):
         image, label = self.parse_batch_train(batch)
 
@@ -278,26 +282,25 @@ class CoOp_MP_RE(TrainerX):
             ce_loss = F.cross_entropy(output, label)
 
         total_loss = ce_loss
+        infonce_val = None
+        div_loss_val = None
 
         if self.use_visual:
             visual_proto = self.model.prompt_learner.compute_visual_prototype(img_feat, label)
             text_proto_for_alignment = self.model.prompt_learner.get_text_prototypes(
                 torch.arange(visual_proto.shape[0], device=self.device))
-
             if visual_proto.shape[0] >= 2:
-                infonce = info_nce_loss(text_proto_for_alignment, visual_proto)
-                total_loss = total_loss + self.infonce_weight * infonce
+                infonce_val = info_nce_loss(text_proto_for_alignment, visual_proto)
+                total_loss = total_loss + self.infonce_weight * infonce_val
 
         if self.model.prompt_learner.use_aspect:
-            # proto_lvl: compute diversity on raw description features (works)
-            # other modes: compute on cross-attention aspects (broken — gradient=0)
             div_type = getattr(self.mp_cfg, 'DIV_TYPE', 'proto_lvl')
-            if div_type == 'proto_lvl':
+            if div_type == 'proto_lvl' and hasattr(self.model.prompt_learner, 'desc_features'):
                 div_input = self.model.prompt_learner.desc_features
             else:
                 div_input = self.model.prompt_learner.get_aspect_prototypes()
-            div_loss = self.aspect_diversity_loss(div_input)
-            total_loss = total_loss + self.aspect_div_weight * div_loss
+            div_loss_val = self.aspect_diversity_loss(div_input)
+            total_loss = total_loss + self.aspect_div_weight * div_loss_val
 
         self.model_backward_and_update(total_loss)
 
@@ -305,18 +308,44 @@ class CoOp_MP_RE(TrainerX):
             "loss": total_loss.item(),
             "ce": ce_loss.item(),
             "acc": compute_accuracy(output, label)[0].item(),
+            "nce": infonce_val.item() if infonce_val is not None else 0.0,
+            "div": div_loss_val.item() if div_loss_val is not None else 0.0,
         }
-        if hasattr(self, 'use_visual') and self.use_visual:
-            loss_summary["nce"] = infonce.item() if 'infonce' in dir() else 0.0
-        if hasattr(self.model, 'module'):
-            use_aspect = getattr(self.model.module.prompt_learner, 'use_aspect', False)
-        else:
-            use_aspect = getattr(self.model.prompt_learner, 'use_aspect', False)
-        if use_aspect and 'div_loss' in dir():
-            loss_summary["div"] = div_loss.item()
+
+        # Accumulate for epoch-level averaging
+        for k in ("loss", "ce", "nce", "div"):
+            if k not in self.epoch_losses:
+                self.epoch_losses[k] = []
+            self.epoch_losses[k].append(loss_summary[k])
+
         if (self.batch_idx + 1) == self.num_batches:
             self.update_lr()
         return loss_summary
+
+    def after_epoch(self):
+        super().after_epoch()
+        if self.epoch_losses:
+            epoch_num = self.epoch + 1  # human-readable (1-indexed, matches batch-level print)
+            avg = {k: sum(v)/len(v) for k, v in self.epoch_losses.items() if v}
+            parts = "  ".join(f"{k}: {avg[k]:.4f}" for k in sorted(avg.keys()))
+            print(f"Epoch [{epoch_num}/{self.max_epoch}] avg  {parts}", flush=True)
+
+            # Save structured epoch-level log
+            record = {"epoch": epoch_num}
+            record.update({k: round(v, 6) for k, v in avg.items()})
+            log_path = osp.join(self.output_dir, "loss_per_epoch.json")
+            data = []
+            if osp.exists(log_path):
+                try:
+                    with open(log_path) as f:
+                        data = json.load(f)
+                except (json.JSONDecodeError, IOError):
+                    data = []
+            data.append(record)
+            with open(log_path, "w") as f:
+                json.dump(data, f, indent=2)
+
+            self.epoch_losses = {}
 
     def parse_batch_train(self, batch):
         input = batch["img"]
