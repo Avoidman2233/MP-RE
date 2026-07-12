@@ -251,18 +251,18 @@ def print_accuracy_table(results):
             print(f"{label:<35s} {s.get('base_acc','?'):>9} {s.get('novel_acc','?'):>9} {s.get('hm','?'):>9}")
 
 
-def print_loss_summary(results):
+def print_loss_summary(aggregated, results):
     """Summarize loss behavior."""
     print("\n" + "=" * 70)
     print("LOSS SUMMARY (epoch 1 vs final, 3-seed avg)")
     print("=" * 70)
 
     for ck in ("old", "new"):
-        if ck not in results:
+        if ck not in aggregated:
             continue
-        agg = results[ck]
-        cfg = results["configs"][ck]
-        print(f"\n{cfg['desc']}:")
+        agg = aggregated[ck]
+        desc = results["configs"][ck]["desc"]
+        print(f"\n{desc}:")
         ep = agg["epochs"]
         if not ep:
             print("  No epoch data")
@@ -295,7 +295,7 @@ def main():
 
     # Print tables
     print_accuracy_table(results)
-    print_loss_summary(aggregated)
+    print_loss_summary(aggregated, results)
 
     # Generate plots
     if HAS_MPL:

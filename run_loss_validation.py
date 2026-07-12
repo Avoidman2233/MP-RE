@@ -53,12 +53,12 @@ def parse_epoch_data_from_log(log_path):
     Uses the running-average (parens) from the last batch of each epoch.
     """
     pattern = re.compile(
-        r'epoch \[(\d+)/\d+\]\s+batch\s+\[\d+/\d+\].*?'
-        r'loss\s+[\d.]+\(([\d.]+)\).*?'
-        r'ce\s+[\d.]+\(([\d.]+)\)'
+        r'epoch \[(\d+)/\d+\].*?'
+        r'loss\s+[\d.]+\s+\(([\d.]+)\).*?'
+        r'ce\s+[\d.]+\s+\(([\d.]+)\)'
     )
-    nce_pattern = re.compile(r'nce\s+[\d.]+\(([\d.]+)\)')
-    div_pattern = re.compile(r'div\s+[\d.]+\(([\d.]+)\)')
+    nce_pattern = re.compile(r'nce\s+[\d.]+\s+\(([\d.]+)\)')
+    div_pattern = re.compile(r'div\s+[\d.]+\s+\(([\d.]+)\)')
 
     epochs = {}
     with open(log_path) as f:
@@ -111,15 +111,17 @@ def run_eval(seed, train_dir, eval_dir, config_key):
         f"--output-dir {eval_dir} --model-dir {train_dir} --load-epoch {EPOCHS} --eval-only "
         f"TRAINER.COOP.N_CTX {N_CTX} "
         f"DATASET.NUM_SHOTS {SHOTS} DATASET.SUBSAMPLE_CLASSES new "
-        f"{extra}"
+        f"{COOP_BASE} {extra}"
     )
 
     env = os.environ.copy()
     env["CUDA_VISIBLE_DEVICES"] = GPU
+    logf = os.path.join(PROJ, eval_dir, "test_run.log")
     try:
-        r = subprocess.run(cmd, shell=True, cwd=PROJ, env=env,
-                          capture_output=True, text=True, timeout=3600)
-        return parse_accuracy(log_path=None) or _parse_eval_stdout(r.stdout + r.stderr)
+        with open(logf, "w") as f:
+            r = subprocess.run(cmd, shell=True, cwd=PROJ, env=env,
+                             stdout=f, stderr=subprocess.STDOUT, timeout=3600)
+        return parse_accuracy(logf)
     except Exception as e:
         print(f"  Eval error seed={seed}: {e}", flush=True)
         return None
