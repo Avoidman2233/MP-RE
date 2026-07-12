@@ -289,8 +289,14 @@ class CoOp_MP_RE(TrainerX):
                 total_loss = total_loss + self.infonce_weight * infonce
 
         if self.model.prompt_learner.use_aspect:
-            aspects = self.model.prompt_learner.get_aspect_prototypes()
-            div_loss = self.aspect_diversity_loss(aspects)
+            # proto_lvl: compute diversity on raw description features (works)
+            # other modes: compute on cross-attention aspects (broken — gradient=0)
+            div_type = getattr(self.mp_cfg, 'DIV_TYPE', 'proto_lvl')
+            if div_type == 'proto_lvl':
+                div_input = self.model.prompt_learner.desc_features
+            else:
+                div_input = self.model.prompt_learner.get_aspect_prototypes()
+            div_loss = self.aspect_diversity_loss(div_input)
             total_loss = total_loss + self.aspect_div_weight * div_loss
 
         self.model_backward_and_update(total_loss)
@@ -300,6 +306,14 @@ class CoOp_MP_RE(TrainerX):
             "ce": ce_loss.item(),
             "acc": compute_accuracy(output, label)[0].item(),
         }
+        if hasattr(self, 'use_visual') and self.use_visual:
+            loss_summary["nce"] = infonce.item() if 'infonce' in dir() else 0.0
+        if hasattr(self.model, 'module'):
+            use_aspect = getattr(self.model.module.prompt_learner, 'use_aspect', False)
+        else:
+            use_aspect = getattr(self.model.prompt_learner, 'use_aspect', False)
+        if use_aspect and 'div_loss' in dir():
+            loss_summary["div"] = div_loss.item()
         if (self.batch_idx + 1) == self.num_batches:
             self.update_lr()
         return loss_summary

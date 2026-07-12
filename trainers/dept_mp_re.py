@@ -59,6 +59,7 @@ class CustomCLIP_RE(BaseCustomCLIP):
         text_feats, img_feats = self._forward_feats(img)
         logits = self._forward_logits_similarity(text_feats, img_feats)
         logits_lp, labels_lp = self._forward_logits_linear_probe(text_feats, img_feats, labels)
+        # CRITICAL: return (loss, img_feats) tuple during training so trainer can compute MP-RE losses
         if self.prompt_learner.training:
             return self._loss(logits, labels, logits_lp, labels_lp), img_feats
         if not self.lp_cfg.TEST_TIME_FUSION:
@@ -121,17 +122,55 @@ class DePT_MP_RE(CoOp_MP_RE):
         # - _forward_base: returns (loss, img_feat) during training
         # - _forward_new / eval: returns logits tensor directly
         if isinstance(output, tuple):
-            total_loss = output[0]
-        else:
+            total_loss, img_feat = output[0], output[1]
+        elif isinstance(output, torch.Tensor):
             total_loss = F.cross_entropy(output, label)
+            img_feat = None
+        else:
+            total_loss = output
+            img_feat = None
+
+        # MP-RE extra losses: extract image features from model's internal method
+        # to bypass DePT's forward which may not return img_feat during training
+        if img_feat is None:
+            try:
+                _, img_feat = model._forward_feats(image)
+            except Exception:
+                pass
+
+        infonce_val = None
+        div_val = None
+        if img_feat is not None and self.use_visual:
+            visual_proto = model.prompt_learner.compute_visual_prototype(img_feat, label)
+            text_proto_for_alignment = model.prompt_learner.get_text_prototypes(
+                torch.arange(visual_proto.shape[0], device=self.device))
+            if visual_proto.shape[0] >= 2:
+                from mpre.enhancement.losses import info_nce_loss
+                infonce_val = info_nce_loss(text_proto_for_alignment, visual_proto)
+                total_loss = total_loss + self.infonce_weight * infonce_val
+
+        if model.prompt_learner.use_aspect:
+            div_type = getattr(self.mp_cfg, 'DIV_TYPE', 'proto_lvl')
+            if div_type == 'proto_lvl' and hasattr(model.prompt_learner, 'desc_features'):
+                div_input = model.prompt_learner.desc_features
+            else:
+                div_input = model.prompt_learner.get_aspect_prototypes()
+            div_val = self.aspect_diversity_loss(div_input)
+            total_loss = total_loss + self.aspect_div_weight * div_val
 
         optim.zero_grad()
         total_loss.backward()
         optim.step()
 
+        loss_summary = {"loss": total_loss.item()}
+        if infonce_val is not None:
+            loss_summary["nce"] = infonce_val.item()
+        if div_val is not None:
+            loss_summary["div"] = div_val.item()
+
         if (self.batch_idx + 1) == self.num_batches:
             self.update_lr()
-        return {"loss": total_loss.item()}
+        return loss_summary
 
     def build_model(self):
         cfg = self.cfg
@@ -153,6 +192,9 @@ class DePT_MP_RE(CoOp_MP_RE):
         self.register_model("prompt_learner", self.model, self.optim, self.sched)
         self.scaler = GradScaler() if cfg.TRAINER.COOP.PREC == "amp" else None
         self.mp_cfg = cfg.TRAINER.MP_RE
+        self.use_visual = getattr(self.mp_cfg, 'USE_VISUAL', True)
+        self.infonce_weight = getattr(self.mp_cfg, 'INFONCE_WEIGHT', 0.1)
+        self.aspect_div_weight = getattr(self.mp_cfg, 'ASPECT_DIV_WEIGHT', 0.05)
 
     def load_model(self, directory, epoch=None):
         if not directory:

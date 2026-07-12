@@ -79,7 +79,7 @@ def generate_tasks():
                 "cfg":"vit_b16_c4_ep10_batch1_ctxv1",
                 "dataset":ds,"nctx":cn,"epo":10,"seed":seed,
                 "nctx_override":"TRAINER.COCOOP.N_CTX",
-                "extra_opts":mp_re_opts(),
+                "extra_opts":f"{mp_re_opts()} DATALOADER.TRAIN_X.BATCH_SIZE 4",
             })
             # DePT+MP-RE
             dn = DEPT_NCTX[ds]; dw = DEPT_W[ds]
