@@ -227,9 +227,9 @@ class CoCoOp_MP_RE(TrainerX):
         # MP-RE extra losses
         infonce_val = None
         if self.use_visual:
+            unique_labels = label.unique()
             visual_proto = model.prompt_learner.compute_visual_prototype(img_feat, label)
-            text_proto_for_alignment = model.prompt_learner.get_text_prototypes(
-                torch.arange(visual_proto.shape[0], device=self.device))
+            text_proto_for_alignment = model.prompt_learner.get_text_prototypes(unique_labels)
             if visual_proto.shape[0] >= 2:
                 from mpre.enhancement.losses import info_nce_loss
                 infonce_val = info_nce_loss(text_proto_for_alignment, visual_proto)

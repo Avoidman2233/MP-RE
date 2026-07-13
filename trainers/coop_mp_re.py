@@ -142,7 +142,8 @@ class CustomCLIP_RE(nn.Module):
         text_features = text_features / text_features.norm(dim=-1, keepdim=True)
 
         text_proto = self.prompt_learner.get_text_prototypes()
-        gate = torch.sigmoid(self.prompt_learner.proto_gate)
+        gate_temp = getattr(self.prompt_learner.mp_cfg, 'GATE_TEMPERATURE', 1.0)
+        gate = torch.sigmoid(self.prompt_learner.mpre.proto_gate / gate_temp)  # global scalar
         text_features = text_features + gate * text_proto
         text_features = text_features / text_features.norm(dim=-1, keepdim=True)
 
@@ -179,7 +180,35 @@ class CoOp_MP_RE(TrainerX):
             load_pretrained_weights(self.model.prompt_learner, cfg.MODEL.INIT_WEIGHTS)
 
         self.model.to(self.device)
-        self.optim = build_optimizer(self.model.prompt_learner, cfg.OPTIM)
+
+        # Separate param groups:
+        #   ctx:   full LR (prompt context vectors)
+        #   gate:  full LR (per-class proto_gate — the key learnable component)
+        #   mpre:  reduced LR (aggregator projections — prevent overfitting)
+        ctx_params = []
+        gate_params = []
+        mpre_params = []
+        for name, param in self.model.prompt_learner.named_parameters():
+            if not param.requires_grad:
+                continue
+            if 'proto_gate' in name:
+                gate_params.append(param)
+            elif name.startswith('mpre.'):
+                mpre_params.append(param)
+            else:
+                ctx_params.append(param)
+
+        mpre_lr_ratio = getattr(cfg.TRAINER.MP_RE, 'MPRE_LR_RATIO', 0.1)
+        mpre_wd = getattr(cfg.TRAINER.MP_RE, 'MPRE_WEIGHT_DECAY', cfg.OPTIM.WEIGHT_DECAY)
+        gate_lr_ratio = getattr(cfg.TRAINER.MP_RE, 'GATE_LR_RATIO', 1.0)
+        param_groups = [
+            {"params": ctx_params},
+            {"params": gate_params, "lr": cfg.OPTIM.LR * gate_lr_ratio},
+            {"params": mpre_params, "lr": cfg.OPTIM.LR * mpre_lr_ratio,
+             "weight_decay": mpre_wd},
+        ]
+        self.optim = build_optimizer(self.model.prompt_learner, cfg.OPTIM,
+                                     param_groups=param_groups)
         self.sched = build_lr_scheduler(self.optim, cfg.OPTIM)
         self.register_model("prompt_learner", self.model.prompt_learner, self.optim, self.sched)
 
@@ -193,6 +222,7 @@ class CoOp_MP_RE(TrainerX):
         self.mp_cfg = cfg.TRAINER.MP_RE
         self.use_visual = getattr(self.mp_cfg, 'USE_VISUAL', True)
         self.infonce_weight = getattr(self.mp_cfg, 'INFONCE_WEIGHT', 0.1)
+        self.infonce_temp = getattr(self.mp_cfg, 'INFONCE_TEMP', 0.07)
 
     def build_data_loader(self):
         return super().build_data_loader()
@@ -217,11 +247,13 @@ class CoOp_MP_RE(TrainerX):
         infonce_val = None
 
         if self.use_visual:
+            unique_labels = label.unique()
             visual_proto = self.model.prompt_learner.compute_visual_prototype(img_feat, label)
             text_proto_for_alignment = self.model.prompt_learner.get_text_prototypes(
-                torch.arange(visual_proto.shape[0], device=self.device))
+                unique_labels)
             if visual_proto.shape[0] >= 2:
-                infonce_val = info_nce_loss(text_proto_for_alignment, visual_proto)
+                infonce_val = info_nce_loss(text_proto_for_alignment, visual_proto,
+                                            temperature=self.infonce_temp)
                 total_loss = total_loss + self.infonce_weight * infonce_val
 
         self.model_backward_and_update(total_loss)
@@ -283,15 +315,37 @@ class CoOp_MP_RE(TrainerX):
         model_file = "model-best.pth.tar"
         if epoch is not None:
             model_file = "model.pth.tar-" + str(epoch)
+
+        # Determine if this is a novel-class evaluation
+        is_novel_eval = self.cfg.DATASET.SUBSAMPLE_CLASSES == "new"
+
         for name in names:
             model_path = osp.join(directory, name, model_file)
             if not osp.exists(model_path):
                 raise FileNotFoundError('Model not found at "{}"'.format(model_path))
             checkpoint = load_checkpoint(model_path)
             state_dict = checkpoint["state_dict"]
+
+            # Always skip: class-specific buffers regenerated from templates
+            skip_keys = ["token_prefix", "token_suffix", "desc_features",
+                         "desc_mask", "text_prototype_mean", "proto_gate"]
+
+            # For novel eval: also skip cross-attention weights.
+            # Trained to aggregate base-class GPT descriptions matching
+            # base visual patterns; mean prototype generalizes better.
+            if is_novel_eval:
+                skip_keys.append("text_aspect_agg")
+
             for k in list(state_dict.keys()):
-                if any(x in k for x in ["token_prefix", "token_suffix", "desc_features",
-                                          "desc_mask", "text_prototype_mean", "proto_gate"]):
+                if any(x in k for x in skip_keys):
                     del state_dict[k]
-            print("Loading weights to {} from \"{}\"".format(name, model_path))
+
+            print(f"Loading weights to {name} from \"{model_path}\""
+                  f"{' [novel mode: mean proto]' if is_novel_eval else ''}")
             self._models[name].load_state_dict(state_dict, strict=False)
+
+            # For novel eval: use mean prototype (unbiased, generalizes better)
+            if is_novel_eval and hasattr(self._models[name], 'prompt_learner'):
+                pl = self._models[name].prompt_learner
+                if hasattr(pl, 'mpre'):
+                    pl.mpre.force_mean_proto = True

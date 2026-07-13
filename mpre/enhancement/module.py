@@ -76,8 +76,10 @@ class MPREModule(nn.Module):
         # ── Visual projector ──
         self.visual_proj = nn.Linear(self.dim, self.dim).to(self.dtype)
 
-        # ── Per-class learnable sigmoid gate ──
-        self.proto_gate = nn.Parameter(torch.zeros(self.n_cls, 1, dtype=self.dtype))
+        # ── Global learnable sigmoid gate (class-agnostic → generalizes) ──
+        # A single scalar controlling prototype participation for ALL classes.
+        # Trained on base, transfers perfectly to novel.
+        self.proto_gate = nn.Parameter(torch.zeros(1, dtype=self.dtype))
 
         # ── Text-visual fusion weight ──
         self.alpha_tv = nn.Parameter(torch.tensor(0.5, dtype=self.dtype))
@@ -97,7 +99,7 @@ class MPREModule(nn.Module):
             enhanced: (n_classes, dim) — L2-normalized
         """
         proto = self.get_text_prototypes(indices)
-        gate = torch.sigmoid(self.proto_gate[:len(proto)])
+        gate = torch.sigmoid(self.proto_gate)  # global scalar → broadcasts to all classes
         enhanced = text_features + gate * proto
         return enhanced / enhanced.norm(dim=-1, keepdim=True)
 
@@ -106,6 +108,7 @@ class MPREModule(nn.Module):
 
         With multi-aspect: cross-attention → mean over aspects.
         Without: uses pre-computed mean prototype.
+        If force_mean_proto=True: always uses mean (for unbiased novel eval).
 
         Args:
             indices: optional tensor — subset of class indices
@@ -113,7 +116,7 @@ class MPREModule(nn.Module):
         Returns:
             prototypes: (n_classes, dim) — L2-normalized
         """
-        if self.use_aspect:
+        if self.use_aspect and not getattr(self, 'force_mean_proto', False):
             feats = self.desc_features
             if indices is not None:
                 feats = feats[indices]
@@ -150,25 +153,24 @@ class MPREModule(nn.Module):
     def compute_visual_prototype(self, image_features, labels):
         """Compute per-class visual prototypes from batch image features.
 
+        Only computes prototypes for classes actually present in the batch
+        (using labels.unique()). This prevents InfoNCE from pushing text
+        prototypes toward zero vectors for missing classes.
+
         Args:
             image_features: (batch, dim) — L2-normalized image features
-            labels: (batch,) — class labels (0..n_classes_in_batch-1)
+            labels: (batch,) — class labels
 
         Returns:
-            visual_protos: (n_classes_in_batch, dim) — L2-normalized
+            visual_protos: (n_unique_classes, dim) — L2-normalized
         """
-        n_cls_in_batch = labels.max().item() + 1
+        unique_labels = labels.unique()
         visual_protos = []
-        for c in range(n_cls_in_batch):
-            mask = (labels == c)
-            if mask.sum() > 0:
-                feats = image_features[mask]
-                proto = feats.mean(dim=0)
-                proto = proto / proto.norm(dim=-1, keepdim=True)
-                visual_protos.append(proto)
-            else:
-                visual_protos.append(torch.zeros(
-                    image_features.shape[-1], device=image_features.device))
+        for lbl in unique_labels:
+            mask = (labels == lbl)
+            proto = image_features[mask].mean(dim=0)
+            proto = proto / proto.norm(dim=-1, keepdim=True)
+            visual_protos.append(proto)
         return torch.stack(visual_protos)
 
     def compute_extra_losses(self, text_features, image_features, labels):

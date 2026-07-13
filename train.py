@@ -173,7 +173,10 @@ def extend_cfg(cfg):
     cfg.TRAINER.MP_RE.N_ASPECTS = 4
     cfg.TRAINER.MP_RE.PROTO_AGG_METHOD = "mean"
     cfg.TRAINER.MP_RE.PROTO_WEIGHT = 1.0
-    cfg.TRAINER.MP_RE.INFONCE_WEIGHT = 0.5   # increased from 0.1 — was too small relative to CE
+    cfg.TRAINER.MP_RE.INFONCE_WEIGHT = 0.1
+    cfg.TRAINER.MP_RE.INFONCE_TEMP = 0.2     # higher temp → softer InfoNCE → less overfitting
+    cfg.TRAINER.MP_RE.MPRE_LR_RATIO = 0.5    # mpre LR = base_LR * 0.5
+    cfg.TRAINER.MP_RE.GATE_TEMPERATURE = 0.5  # gate = sigmoid(proto_gate / temp)
     cfg.TRAINER.MP_RE.SINGLE_Q = False        # True: use singleQ prompts only
 
     # Config for independent Vision Language prompting (independent-vlp)

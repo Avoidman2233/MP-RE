@@ -4,8 +4,8 @@ Master MP-RE Pipeline: 5 methods x 10 datasets x 3 seeds = 150 tasks
 Usage: python run_mp_re_pipeline.py [--rm]
   --rm    Clean existing output dirs before training (prevents checkpoint resume)
 
-Hardware: GPU0=CUDA_VISIBLE_DEVICES=0 (4090, 24GB, 5 concurrent)
-          GPU1=CUDA_VISIBLE_DEVICES=1 (5090, 32GB, 7 concurrent)
+Hardware: CUDA0=CUDA_VISIBLE_DEVICES=0 (4090, 24GB, 4 concurrent)
+          CUDA1=CUDA_VISIBLE_DEVICES=1 (5090, 32GB, 6 concurrent)
 """
 
 import subprocess, os, sys, json, re, time, shutil
