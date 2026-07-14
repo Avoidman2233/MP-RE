@@ -141,11 +141,7 @@ class CustomCLIP_RE(nn.Module):
         text_features = self.text_encoder(prompts, self.tokenized_prompts)
         text_features = text_features / text_features.norm(dim=-1, keepdim=True)
 
-        text_proto = self.prompt_learner.get_text_prototypes()
-        gate_temp = getattr(self.prompt_learner.mp_cfg, 'GATE_TEMPERATURE', 1.0)
-        gate = torch.sigmoid(self.prompt_learner.mpre.proto_gate / gate_temp)  # global scalar
-        text_features = text_features + gate * text_proto
-        text_features = text_features / text_features.norm(dim=-1, keepdim=True)
+        text_features = self.prompt_learner.mpre.enhance_text_features(text_features)
 
         logit_scale = self.logit_scale.exp()
         logits = logit_scale * image_features @ text_features.t()
@@ -247,13 +243,10 @@ class CoOp_MP_RE(TrainerX):
         infonce_val = None
 
         if self.use_visual:
-            unique_labels = label.unique()
-            visual_proto = self.model.prompt_learner.compute_visual_prototype(img_feat, label)
-            text_proto_for_alignment = self.model.prompt_learner.get_text_prototypes(
-                unique_labels)
-            if visual_proto.shape[0] >= 2:
-                infonce_val = info_nce_loss(text_proto_for_alignment, visual_proto,
-                                            temperature=self.infonce_temp)
+            extra = self.model.prompt_learner.mpre.compute_extra_losses(
+                text_feat, img_feat, label)
+            if 'infonce' in extra:
+                infonce_val = extra['infonce']
                 total_loss = total_loss + self.infonce_weight * infonce_val
 
         self.model_backward_and_update(total_loss)

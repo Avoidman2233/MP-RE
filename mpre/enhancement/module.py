@@ -49,6 +49,8 @@ class MPREModule(nn.Module):
         self.n_aspects = mp.N_ASPECTS
         self.use_visual = getattr(mp, 'USE_VISUAL', True)
         self.use_aspect = self.n_aspects > 1
+        self.gate_temperature = getattr(mp, 'GATE_TEMPERATURE', 1.0)
+        self.infonce_temperature = getattr(mp, 'INFONCE_TEMP', 0.07)
 
         # ── GPT description features (buffers, not parameters) ──
         result = load_gpt_descriptions(cfg, classnames, clip_model, self.dim, self.dtype)
@@ -99,7 +101,7 @@ class MPREModule(nn.Module):
             enhanced: (n_classes, dim) — L2-normalized
         """
         proto = self.get_text_prototypes(indices)
-        gate = torch.sigmoid(self.proto_gate)  # global scalar → broadcasts to all classes
+        gate = torch.sigmoid(self.proto_gate / self.gate_temperature)  # global scalar → broadcasts
         enhanced = text_features + gate * proto
         return enhanced / enhanced.norm(dim=-1, keepdim=True)
 
@@ -186,10 +188,11 @@ class MPREModule(nn.Module):
         """
         losses = {}
         if self.use_visual and image_features is not None:
+            unique_labels = labels.unique()
             visual_proto = self.compute_visual_prototype(image_features, labels)
             if visual_proto.shape[0] >= 2:
-                text_proto = self.get_text_prototypes(
-                    torch.arange(visual_proto.shape[0], device=visual_proto.device))
-                losses['infonce'] = info_nce_loss(text_proto, visual_proto)
+                text_proto = self.get_text_prototypes(unique_labels)
+                losses['infonce'] = info_nce_loss(text_proto, visual_proto,
+                                                  temperature=self.infonce_temperature)
 
         return losses

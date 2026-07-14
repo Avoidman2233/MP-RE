@@ -79,10 +79,7 @@ class CustomCLIP_RE(BaseCustomCLIP):
     def _forward_logits_similarity(self, text_feats, img_feats):
         text_feats = text_feats / text_feats.norm(dim=-1, keepdim=True)
         img_feats = img_feats / img_feats.norm(dim=-1, keepdim=True)
-        text_proto = self.prompt_learner.get_text_prototypes()
-        gate = 0.5  # constant, ablation-proven optimal
-        text_feats = text_feats + gate * text_proto
-        text_feats = text_feats / text_feats.norm(dim=-1, keepdim=True)
+        text_feats = self.prompt_learner.mpre.enhance_text_features(text_feats)
         return self.logit_scale.exp() * img_feats @ text_feats.t()
 
     def _forward_logits_linear_probe(self, text_feats, img_feats, labels):
@@ -107,6 +104,10 @@ class CustomCLIP_RE(BaseCustomCLIP):
 
 @TRAINER_REGISTRY.register()
 class DePT_MP_RE(CoOp_MP_RE):
+    def before_train(self):
+        super().before_train()
+        self.epoch_losses = {}
+
     def forward_backward(self, batch):
         image, label = self.parse_batch_train(batch)
         model, optim, scaler = self.model, self.optim, self.scaler
@@ -130,8 +131,8 @@ class DePT_MP_RE(CoOp_MP_RE):
             total_loss = output
             img_feat = None
 
-        # MP-RE extra losses: extract image features from model's internal method
-        # to bypass DePT's forward which may not return img_feat during training
+        # MP-RE extra losses: use canonical compute_extra_losses
+        # Extract image features from model's internal method when not returned by forward
         if img_feat is None:
             try:
                 _, img_feat = model._forward_feats(image)
@@ -140,25 +141,39 @@ class DePT_MP_RE(CoOp_MP_RE):
 
         infonce_val = None
         if img_feat is not None and self.use_visual:
-            visual_proto = model.prompt_learner.compute_visual_prototype(img_feat, label)
-            text_proto_for_alignment = model.prompt_learner.get_text_prototypes(
-                torch.arange(visual_proto.shape[0], device=self.device))
-            if visual_proto.shape[0] >= 2:
-                from mpre.enhancement.losses import info_nce_loss
-                infonce_val = info_nce_loss(text_proto_for_alignment, visual_proto)
+            extra = model.prompt_learner.mpre.compute_extra_losses(
+                img_feat, img_feat, label)
+            if 'infonce' in extra:
+                infonce_val = extra['infonce']
                 total_loss = total_loss + self.infonce_weight * infonce_val
 
         optim.zero_grad()
         total_loss.backward()
         optim.step()
 
-        loss_summary = {"loss": total_loss.item()}
-        if infonce_val is not None:
-            loss_summary["nce"] = infonce_val.item()
+        loss_summary = {
+            "loss": total_loss.item(),
+            "nce": infonce_val.item() if infonce_val is not None else 0.0,
+        }
+
+        # Accumulate for epoch-level averaging
+        for k in ("loss", "nce"):
+            if k not in self.epoch_losses:
+                self.epoch_losses[k] = []
+            self.epoch_losses[k].append(loss_summary[k])
 
         if (self.batch_idx + 1) == self.num_batches:
             self.update_lr()
         return loss_summary
+
+    def after_epoch(self):
+        super().after_epoch()
+        if self.epoch_losses:
+            epoch_num = self.epoch + 1
+            avg = {k: sum(v)/len(v) for k, v in self.epoch_losses.items() if v}
+            parts = "  ".join(f"{k}: {avg[k]:.4f}" for k in sorted(avg.keys()))
+            print(f"Epoch [{epoch_num}/{self.max_epoch}] avg  {parts}", flush=True)
+            self.epoch_losses = {}
 
     def build_model(self):
         cfg = self.cfg
@@ -190,6 +205,9 @@ class DePT_MP_RE(CoOp_MP_RE):
         model_file = "model-best.pth.tar"
         if epoch is not None:
             model_file = "model.pth.tar-" + str(epoch)
+
+        is_novel_eval = self.cfg.DATASET.SUBSAMPLE_CLASSES == "new"
+
         for name in names:
             if epoch is not None and epoch < 0:
                 all_files = os.listdir(osp.join(directory, name))
@@ -201,12 +219,19 @@ class DePT_MP_RE(CoOp_MP_RE):
                 raise FileNotFoundError('Model not found at "{}"'.format(model_path))
             checkpoint = load_checkpoint(model_path)
             state_dict = checkpoint["state_dict"]
+
+            # Always skip: class-specific buffers regenerated from templates
+            skip_keys = ["token_prefix", "token_suffix", "desc_features",
+                         "desc_mask", "text_prototype_mean", "proto_gate"]
+
+            # For novel eval: also skip cross-attention weights (mean proto generalizes better)
+            if is_novel_eval:
+                skip_keys.append("text_aspect_agg")
+
             for k in list(state_dict.keys()):
-                if any(x in k for x in ["token_prefix", "token_suffix", "desc_features",
-                                          "desc_mask", "text_prototype_mean", "proto_gate",
-                                          "text_aspect_agg", "visual_aspect_queries",
-                                          "visual_proj", "alpha_tv"]):
+                if any(x in k for x in skip_keys):
                     del state_dict[k]
+
             if self.cfg.DATASET.NAME in ['ImageNetA', 'ImageNetR']:
                 from datasets.imagenet import ImageNet
                 from dassl.utils import listdir_nohidden
@@ -219,4 +244,13 @@ class DePT_MP_RE(CoOp_MP_RE):
                 is_reserves = [f in folders for f in all_folders]
                 state_dict['linear_probe_proj.weight'] = state_dict['linear_probe_proj.weight'][is_reserves]
                 state_dict['linear_probe_proj.bias'] = state_dict['linear_probe_proj.bias'][is_reserves]
+
+            print(f"Loading weights to {name} from \"{model_path}\""
+                  f"{' [novel mode: mean proto]' if is_novel_eval else ''}")
             self._models[name].load_state_dict(state_dict, strict=False)
+
+            # For novel eval: use mean prototype (unbiased, generalizes better)
+            if is_novel_eval and hasattr(self._models[name], 'prompt_learner'):
+                pl = self._models[name].prompt_learner
+                if hasattr(pl, 'mpre'):
+                    pl.mpre.force_mean_proto = True

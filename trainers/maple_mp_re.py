@@ -4,7 +4,6 @@ import torch.nn as nn
 from torch.nn import functional as F
 from torch.cuda.amp import GradScaler, autocast
 import json
-from collections import defaultdict
 
 from dassl.engine import TRAINER_REGISTRY
 from dassl.utils import load_pretrained_weights, load_checkpoint
@@ -18,63 +17,33 @@ from .maple_atp import (
     CustomCLIP as MapleCustomCLIP, MaPLe_ATP,
     _get_clones
 )
-from .coop_mp_re import _load_gpt_descriptions, CrossAttentionAggregator
+from mpre.enhancement.module import MPREModule
 
 _tokenizer = _Tokenizer()
-
-TEMPLATE_FILES = {
-    "OxfordPets": "pets_prompts_full.json", "OxfordFlowers": "flower_prompts_full.json",
-    "FGVCAircraft": "airplane_prompts_full.json", "StanfordCars": "cars_prompts_full.json",
-    "Food101": "food_prompts_full.json", "SUN397": "sun_prompts_full.json",
-    "DescribableTextures": "texture_prompts_full.json", "EuroSAT": "eurosat_prompts_full.json",
-    "UCF101": "ucf_prompts_full.json", "Caltech101": "cal_prompts_full.json",
-    "ImageNet": "imagenet_prompts_full.json",
-}
 
 
 class CustomCLIP(MapleCustomCLIP):
     def __init__(self, cfg, classnames, clip_model):
         super().__init__(cfg, classnames, clip_model)
         mp = cfg.TRAINER.MP_RE
-        ctx_dim = clip_model.ln_final.weight.shape[0]
-        dtype = clip_model.dtype
-        n_aspects = getattr(mp, 'N_ASPECTS', 4)
-
         self.use_prototype = getattr(mp, 'USE_PROTOTYPE', True)
+
+        # ── MP-RE: delegate to standalone module ──
         if self.use_prototype:
-            result = _load_gpt_descriptions(cfg, classnames, clip_model, ctx_dim, dtype)
-            if result is not None:
-                self.register_buffer("desc_features", result[0])
-                self.register_buffer("desc_mask", result[1])
-                # Cross-attention aggregator for text prototypes
-                if n_aspects > 1:
-                    self.text_aspect_agg = CrossAttentionAggregator(ctx_dim, n_aspects)
-                    self.text_aspect_agg = self.text_aspect_agg.to(dtype)
-                self.use_aspect = n_aspects > 1
-                # Also keep mean proto as fallback
-                mean_proto = result[0].sum(dim=1) / result[1].sum(dim=1, keepdim=True).clamp(min=1)
-                mean_proto = mean_proto / mean_proto.norm(dim=-1, keepdim=True)
-                self.register_buffer("prototypes", mean_proto)
+            self.mpre = MPREModule(cfg, classnames, clip_model)
 
     def forward(self, image, label=None):
         tokenized_prompts = self.tokenized_prompts
         logit_scale = self.logit_scale.exp()
         prompts, shared_ctx, deep_txt, deep_vis = self.prompt_learner()
         text_features = self.text_encoder(prompts, tokenized_prompts, deep_txt)
-        image_features = self.image_encoder(image.type(self.dtype), shared_ctx, deep_vis, None, None, None, None)
+        image_features = self.image_encoder(image.type(self.dtype), shared_ctx, deep_vis,
+                                            None, None, None, None)
         image_features = image_features / image_features.norm(dim=-1, keepdim=True)
         text_features = text_features / text_features.norm(dim=-1, keepdim=True)
 
         if self.use_prototype:
-            if hasattr(self, 'text_aspect_agg'):
-                aspects, _ = self.text_aspect_agg(self.desc_features)
-                proto = aspects.mean(dim=1)
-                proto = proto / proto.norm(dim=-1, keepdim=True)
-            else:
-                proto = self.prototypes
-            gate = 0.5
-            text_features = text_features + gate * proto
-            text_features = text_features / text_features.norm(dim=-1, keepdim=True)
+            text_features = self.mpre.enhance_text_features(text_features)
 
         logits = logit_scale * image_features @ text_features.t()
         if self.prompt_learner.training:
@@ -82,37 +51,16 @@ class CustomCLIP(MapleCustomCLIP):
         return logits
 
     def get_text_prototypes(self, indices=None):
-        """Get text prototypes (cross-attn aggregation or mean)."""
-        if hasattr(self, 'text_aspect_agg'):
-            aspects, _ = self.text_aspect_agg(self.desc_features)
-            proto = aspects.mean(dim=1)
-        else:
-            proto = self.prototypes
-        if indices is not None:
-            proto = proto[indices]
-        return proto / proto.norm(dim=-1, keepdim=True)
+        """Get text prototypes (delegated to mpre)."""
+        return self.mpre.get_text_prototypes(indices)
 
     def get_aspect_prototypes(self, indices=None):
-        """Get aspect-specific prototypes."""
-        if not hasattr(self, 'text_aspect_agg'):
-            proto = self.get_text_prototypes(indices)
-            return proto.unsqueeze(1)
-        feats = self.desc_features
-        if indices is not None:
-            feats = feats[indices]
-        aspects, _ = self.text_aspect_agg(feats)
-        return aspects / aspects.norm(dim=-1, keepdim=True)
+        """Get aspect-specific prototypes (delegated to mpre)."""
+        return self.mpre.get_aspect_prototypes(indices)
 
     def compute_visual_prototype(self, image_features, labels):
-        """Per-class mean of image features."""
-        import torch.nn.functional as F
-        unique_labels = labels.unique()
-        prototypes = []
-        for lbl in unique_labels:
-            mask = labels == lbl
-            prototypes.append(image_features[mask].mean(dim=0))
-        prototypes = torch.stack(prototypes)
-        return F.normalize(prototypes, dim=-1)
+        """Per-class mean of image features (delegated to mpre)."""
+        return self.mpre.compute_visual_prototype(image_features, labels)
 
 
 @TRAINER_REGISTRY.register()
@@ -142,15 +90,37 @@ class MaPLe_MP_RE(MaPLe_ATP):
         if cfg.MODEL.INIT_WEIGHTS:
             load_pretrained_weights(self.model.prompt_learner, cfg.MODEL.INIT_WEIGHTS)
         self.model.to(self.device)
-        self.optim = build_lr_scheduler.__wrapped__ if False else None
+
+        # Separate param groups: prompt_learner → full LR, mpre → reduced LR
+        ctx_params = []
+        mpre_params = []
+        for name, param in self.model.named_parameters():
+            if not param.requires_grad:
+                continue
+            if '.mpre.' in name:
+                mpre_params.append(param)
+            else:
+                ctx_params.append(param)
+
         from dassl.optim import build_optimizer
-        self.optim = build_optimizer(self.model, cfg.OPTIM)
+        mpre_lr_ratio = getattr(cfg.TRAINER.MP_RE, 'MPRE_LR_RATIO', 0.1)
+        mpre_wd = getattr(cfg.TRAINER.MP_RE, 'MPRE_WEIGHT_DECAY', cfg.OPTIM.WEIGHT_DECAY)
+        param_groups = [
+            {"params": ctx_params},
+            {"params": mpre_params, "lr": cfg.OPTIM.LR * mpre_lr_ratio,
+             "weight_decay": mpre_wd},
+        ]
+        self.optim = build_optimizer(self.model, cfg.OPTIM, param_groups=param_groups)
         self.sched = build_lr_scheduler(self.optim, cfg.OPTIM)
         self.register_model("prompt_learner", self.model, self.optim, self.sched)
         self.scaler = GradScaler() if cfg.TRAINER.MAPLE.PREC == "amp" else None
         self.mp_cfg = cfg.TRAINER.MP_RE
         self.use_visual = getattr(self.mp_cfg, 'USE_VISUAL', True)
         self.infonce_weight = getattr(self.mp_cfg, 'INFONCE_WEIGHT', 0.1)
+
+    def before_train(self):
+        super().before_train()
+        self.epoch_losses = {}
 
     def forward_backward(self, batch):
         image, label = self.parse_batch_train(batch)
@@ -173,16 +143,12 @@ class MaPLe_MP_RE(MaPLe_ATP):
             img_feat = None
 
         total_loss = ce_loss
-
-        # MP-RE extra losses
         infonce_val = None
+
         if img_feat is not None and self.use_visual:
-            visual_proto = model.compute_visual_prototype(img_feat, label)
-            text_proto_for_alignment = model.get_text_prototypes(
-                torch.arange(visual_proto.shape[0], device=self.device))
-            if visual_proto.shape[0] >= 2:
-                from mpre.enhancement.losses import info_nce_loss
-                infonce_val = info_nce_loss(text_proto_for_alignment, visual_proto)
+            extra = model.mpre.compute_extra_losses(img_feat, img_feat, label)
+            if 'infonce' in extra:
+                infonce_val = extra['infonce']
                 total_loss = total_loss + self.infonce_weight * infonce_val
 
         if prec == "amp":
@@ -195,13 +161,29 @@ class MaPLe_MP_RE(MaPLe_ATP):
             total_loss.backward()
             optim.step()
 
-        loss_summary = {"loss": total_loss.item()}
-        if infonce_val is not None:
-            loss_summary["nce"] = infonce_val.item()
+        loss_summary = {
+            "loss": total_loss.item(),
+            "nce": infonce_val.item() if infonce_val is not None else 0.0,
+        }
+
+        # Accumulate for epoch-level averaging
+        for k in ("loss", "nce"):
+            if k not in self.epoch_losses:
+                self.epoch_losses[k] = []
+            self.epoch_losses[k].append(loss_summary[k])
 
         if (self.batch_idx + 1) == self.num_batches:
             self.update_lr()
         return loss_summary
+
+    def after_epoch(self):
+        super().after_epoch()
+        if self.epoch_losses:
+            epoch_num = self.epoch + 1
+            avg = {k: sum(v)/len(v) for k, v in self.epoch_losses.items() if v}
+            parts = "  ".join(f"{k}: {avg[k]:.4f}" for k in sorted(avg.keys()))
+            print(f"Epoch [{epoch_num}/{self.max_epoch}] avg  {parts}", flush=True)
+            self.epoch_losses = {}
 
     def load_model(self, directory, epoch=None):
         if not directory:
@@ -210,14 +192,34 @@ class MaPLe_MP_RE(MaPLe_ATP):
         model_file = "model-best.pth.tar"
         if epoch is not None:
             model_file = "model.pth.tar-" + str(epoch)
+
+        is_novel_eval = self.cfg.DATASET.SUBSAMPLE_CLASSES == "new"
+
         for name in names:
             model_path = osp.join(directory, name, model_file)
             if not osp.exists(model_path):
                 raise FileNotFoundError('Model not found at "{}"'.format(model_path))
             checkpoint = load_checkpoint(model_path)
             state_dict = checkpoint["state_dict"]
+
+            # Always skip: class-specific buffers regenerated from templates
+            skip_keys = ["token_prefix", "token_suffix"]
+            if hasattr(self.model, 'mpre'):
+                skip_keys.extend(["desc_features", "desc_mask",
+                                  "text_prototype_mean", "proto_gate"])
+
+            # For novel eval: skip cross-attention weights (mean proto generalizes better)
+            if is_novel_eval:
+                skip_keys.append("text_aspect_agg")
+
             for k in list(state_dict.keys()):
-                if any(x in k for x in ["prototypes", "desc_features", "desc_mask",
-                                           "token_prefix", "token_suffix"]):
+                if any(x in k for x in skip_keys):
                     del state_dict[k]
+
+            print(f"Loading weights to {name} from \"{model_path}\""
+                  f"{' [novel mode: mean proto]' if is_novel_eval else ''}")
             self._models[name].load_state_dict(state_dict, strict=False)
+
+            # For novel eval: use mean prototype
+            if is_novel_eval and hasattr(self._models[name], 'mpre'):
+                self._models[name].mpre.force_mean_proto = True

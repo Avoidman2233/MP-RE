@@ -4,7 +4,7 @@ import torch
 import torch.nn as nn
 from torch.nn import functional as F
 from torch.cuda.amp import GradScaler, autocast
-import numpy as np
+import json
 
 from dassl.engine import TRAINER_REGISTRY, TrainerX
 from dassl.utils import load_pretrained_weights, load_checkpoint
@@ -13,15 +13,20 @@ from dassl.optim import build_optimizer, build_lr_scheduler
 from clip import clip
 from clip.simple_tokenizer import SimpleTokenizer as _Tokenizer
 
-from .coop_mp_re import (
-    load_clip_to_cpu, TextEncoder, _load_gpt_descriptions, CrossAttentionAggregator,
-    TEMPLATE_FILES
-)
+from mpre.models.clip_utils import load_clip_to_cpu
+from mpre.models.text_encoder import TextEncoder
+from mpre.enhancement.module import MPREModule
 
 _tokenizer = _Tokenizer()
 
 
 class ProtoPromptLearner_RE(nn.Module):
+    """CoCoOp prompt learner with MP-RE enhancement.
+
+    CoCoOp-specific: per-image conditional context via meta_net + token prefix/suffix.
+    MP-RE: delegated to self.mpre (MPREModule) for clean separation.
+    """
+
     def __init__(self, cfg, classnames, clip_model):
         super().__init__()
         n_cls = len(classnames)
@@ -33,9 +38,7 @@ class ProtoPromptLearner_RE(nn.Module):
         cfg_imsize = cfg.INPUT.SIZE[0]
         assert cfg_imsize == clip_imsize
 
-        self.mp_cfg = cfg.TRAINER.MP_RE
-        self.n_aspects = self.mp_cfg.N_ASPECTS
-
+        # ── CoCoOp prompt construction ──
         ctx_vectors = torch.empty(n_ctx, ctx_dim, dtype=dtype)
         nn.init.normal_(ctx_vectors, std=0.02)
         self.ctx = nn.Parameter(ctx_vectors)
@@ -65,25 +68,59 @@ class ProtoPromptLearner_RE(nn.Module):
         self.tokenized_prompts = tokenized_prompts
         self.name_lens = name_lens
 
-        result = _load_gpt_descriptions(cfg, classnames, clip_model, ctx_dim, dtype)
-        if result is not None:
-            self.register_buffer("desc_features", result[0])
-            self.register_buffer("desc_mask", result[1])
+        # ── MP-RE: delegate to standalone module ──
+        self.mpre = MPREModule(cfg, classnames, clip_model)
 
-        if self.n_aspects > 1:
-            self.text_aspect_agg = CrossAttentionAggregator(ctx_dim, self.n_aspects)
-        self.use_aspect = self.n_aspects > 1
-
-        if result is not None:
-            mean_proto = result[0].sum(dim=1) / result[1].sum(dim=1, keepdim=True).clamp(min=1)
-            mean_proto = mean_proto / mean_proto.norm(dim=-1, keepdim=True)
-            self.register_buffer("text_prototype_mean", mean_proto)
-
-        # Gate removed — using constant 0.5 (ablation-proven optimal)
+        # Backward-compat aliases
+        self.mp_cfg = cfg.TRAINER.MP_RE
+        self.n_aspects = self.mpre.n_aspects
 
         if cfg.TRAINER.COCOOP.PREC == "fp16":
-            if hasattr(self, 'text_aspect_agg'):
-                self.text_aspect_agg = self.text_aspect_agg.half()
+            if hasattr(self.mpre, 'text_aspect_agg'):
+                self.mpre.text_aspect_agg = self.mpre.text_aspect_agg.half()
+
+    # ═══ Delegation to MPREModule (backward-compatible interface) ═══
+
+    @property
+    def use_aspect(self):
+        return self.mpre.use_aspect
+
+    @property
+    def desc_features(self):
+        return self.mpre.desc_features
+
+    @property
+    def desc_mask(self):
+        return self.mpre.desc_mask
+
+    @property
+    def proto_gate(self):
+        return self.mpre.proto_gate
+
+    @property
+    def text_prototype_mean(self):
+        return self.mpre.text_prototype_mean
+
+    @property
+    def visual_aspect_queries(self):
+        return self.mpre.visual_aspect_queries
+
+    @property
+    def visual_proj(self):
+        return self.mpre.visual_proj
+
+    @property
+    def alpha_tv(self):
+        return self.mpre.alpha_tv
+
+    def get_text_prototypes(self, indices=None):
+        return self.mpre.get_text_prototypes(indices)
+
+    def get_aspect_prototypes(self, indices=None):
+        return self.mpre.get_aspect_prototypes(indices)
+
+    def compute_visual_prototype(self, image_features, labels):
+        return self.mpre.compute_visual_prototype(image_features, labels)
 
     def construct_prompts(self, prefix, ctx, suffix):
         return torch.cat([prefix, ctx, suffix], dim=1)
@@ -103,41 +140,6 @@ class ProtoPromptLearner_RE(nn.Module):
             pts = self.construct_prompts(prefix, ci, suffix)
             prompts.append(pts)
         return torch.stack(prompts)
-
-    def get_text_prototypes(self, indices=None):
-        if self.use_aspect:
-            feats = self.desc_features
-            if indices is not None:
-                feats = feats[indices]
-            aspects, _ = self.text_aspect_agg(feats)
-            proto = aspects.mean(dim=1)
-            return proto / proto.norm(dim=-1, keepdim=True)
-        proto = self.text_prototype_mean
-        if indices is not None:
-            proto = proto[indices]
-        return proto
-
-    def get_aspect_prototypes(self, indices=None):
-        if not self.use_aspect:
-            proto = self.get_text_prototypes(indices)
-            return proto.unsqueeze(1)
-        feats = self.desc_features
-        if indices is not None:
-            feats = feats[indices]
-        aspects, _ = self.text_aspect_agg(feats)
-        return aspects / aspects.norm(dim=-1, keepdim=True)
-
-    def compute_visual_prototype(self, image_features, labels):
-        """Per-class mean of image features for classes present in batch. L2-normalized."""
-        import torch.nn.functional as F
-        unique_labels = labels.unique()
-        prototypes = []
-        for lbl in unique_labels:
-            mask = labels == lbl
-            prototypes.append(image_features[mask].mean(dim=0))
-        prototypes = torch.stack(prototypes)
-        return F.normalize(prototypes, dim=-1)
-
 
 
 class CustomCLIP_RE(nn.Module):
@@ -162,10 +164,7 @@ class CustomCLIP_RE(nn.Module):
             text_features = self.text_encoder(pts_i, tokenized_prompts)
             text_features = text_features / text_features.norm(dim=-1, keepdim=True)
 
-            text_proto = self.prompt_learner.get_text_prototypes()
-            gate = 0.5  # constant, ablation-proven optimal
-            text_features = text_features + gate * text_proto
-            text_features = text_features / text_features.norm(dim=-1, keepdim=True)
+            text_features = self.prompt_learner.mpre.enhance_text_features(text_features)
 
             l_i = logit_scale * imf_i @ text_features.t()
             logits.append(l_i)
@@ -198,7 +197,27 @@ class CoCoOp_MP_RE(TrainerX):
             load_pretrained_weights(self.model.prompt_learner, cfg.MODEL.INIT_WEIGHTS)
 
         self.model.to(self.device)
-        self.optim = build_optimizer(self.model.prompt_learner, cfg.OPTIM)
+
+        # Separate param groups: ctx/meta_net → full LR, mpre → reduced LR
+        ctx_params = []
+        mpre_params = []
+        for name, param in self.model.prompt_learner.named_parameters():
+            if not param.requires_grad:
+                continue
+            if name.startswith('mpre.'):
+                mpre_params.append(param)
+            else:
+                ctx_params.append(param)
+
+        mpre_lr_ratio = getattr(cfg.TRAINER.MP_RE, 'MPRE_LR_RATIO', 0.1)
+        mpre_wd = getattr(cfg.TRAINER.MP_RE, 'MPRE_WEIGHT_DECAY', cfg.OPTIM.WEIGHT_DECAY)
+        param_groups = [
+            {"params": ctx_params},
+            {"params": mpre_params, "lr": cfg.OPTIM.LR * mpre_lr_ratio,
+             "weight_decay": mpre_wd},
+        ]
+        self.optim = build_optimizer(self.model.prompt_learner, cfg.OPTIM,
+                                     param_groups=param_groups)
         self.sched = build_lr_scheduler(self.optim, cfg.OPTIM)
         self.register_model("prompt_learner", self.model.prompt_learner, self.optim, self.sched)
         self.scaler = GradScaler() if cfg.TRAINER.COCOOP.PREC == "amp" else None
@@ -210,6 +229,10 @@ class CoCoOp_MP_RE(TrainerX):
         self.mp_cfg = cfg.TRAINER.MP_RE
         self.use_visual = getattr(self.mp_cfg, 'USE_VISUAL', True)
         self.infonce_weight = getattr(self.mp_cfg, 'INFONCE_WEIGHT', 0.1)
+
+    def before_train(self):
+        super().before_train()
+        self.epoch_losses = {}
 
     def forward_backward(self, batch):
         image, label = self.parse_batch_train(batch)
@@ -223,29 +246,58 @@ class CoCoOp_MP_RE(TrainerX):
             loss, logits, img_feat = model(image, label)
 
         total_loss = loss
-
-        # MP-RE extra losses
         infonce_val = None
+
         if self.use_visual:
-            unique_labels = label.unique()
-            visual_proto = model.prompt_learner.compute_visual_prototype(img_feat, label)
-            text_proto_for_alignment = model.prompt_learner.get_text_prototypes(unique_labels)
-            if visual_proto.shape[0] >= 2:
-                from mpre.enhancement.losses import info_nce_loss
-                infonce_val = info_nce_loss(text_proto_for_alignment, visual_proto)
+            extra = model.prompt_learner.mpre.compute_extra_losses(
+                logits, img_feat, label)
+            if 'infonce' in extra:
+                infonce_val = extra['infonce']
                 total_loss = total_loss + self.infonce_weight * infonce_val
 
         optim.zero_grad()
         total_loss.backward()
         optim.step()
 
-        loss_summary = {"loss": total_loss.item(), "ce": loss.item()}
-        if infonce_val is not None:
-            loss_summary["nce"] = infonce_val.item()
+        loss_summary = {
+            "loss": total_loss.item(),
+            "ce": loss.item(),
+            "nce": infonce_val.item() if infonce_val is not None else 0.0,
+        }
+
+        # Accumulate for epoch-level averaging
+        for k in ("loss", "ce", "nce"):
+            if k not in self.epoch_losses:
+                self.epoch_losses[k] = []
+            self.epoch_losses[k].append(loss_summary[k])
 
         if (self.batch_idx + 1) == self.num_batches:
             self.update_lr()
         return loss_summary
+
+    def after_epoch(self):
+        super().after_epoch()
+        if self.epoch_losses:
+            epoch_num = self.epoch + 1
+            avg = {k: sum(v)/len(v) for k, v in self.epoch_losses.items() if v}
+            parts = "  ".join(f"{k}: {avg[k]:.4f}" for k in sorted(avg.keys()))
+            print(f"Epoch [{epoch_num}/{self.max_epoch}] avg  {parts}", flush=True)
+
+            record = {"epoch": epoch_num}
+            record.update({k: round(v, 6) for k, v in avg.items()})
+            log_path = osp.join(self.output_dir, "loss_per_epoch.json")
+            data = []
+            if osp.exists(log_path):
+                try:
+                    with open(log_path) as f:
+                        data = json.load(f)
+                except (json.JSONDecodeError, IOError):
+                    data = []
+            data.append(record)
+            with open(log_path, "w") as f:
+                json.dump(data, f, indent=2)
+
+            self.epoch_losses = {}
 
     def parse_batch_train(self, batch):
         input = batch["img"]
@@ -261,16 +313,34 @@ class CoCoOp_MP_RE(TrainerX):
         model_file = "model-best.pth.tar"
         if epoch is not None:
             model_file = "model.pth.tar-" + str(epoch)
+
+        is_novel_eval = self.cfg.DATASET.SUBSAMPLE_CLASSES == "new"
+
         for name in names:
             model_path = osp.join(directory, name, model_file)
             if not osp.exists(model_path):
                 raise FileNotFoundError('Model not found at "{}"'.format(model_path))
             checkpoint = load_checkpoint(model_path)
             state_dict = checkpoint["state_dict"]
+
+            # Always skip: class-specific buffers regenerated from templates
+            skip_keys = ["token_prefix", "token_suffix", "desc_features",
+                         "desc_mask", "text_prototype_mean", "proto_gate"]
+
+            # For novel eval: skip cross-attention weights (mean proto generalizes better)
+            if is_novel_eval:
+                skip_keys.append("text_aspect_agg")
+
             for k in list(state_dict.keys()):
-                if any(x in k for x in ["token_prefix", "token_suffix", "desc_features",
-                                          "desc_mask", "text_prototype_mean", "proto_gate",
-                                          "text_aspect_agg", "visual_aspect_queries",
-                                          "visual_proj", "alpha_tv"]):
+                if any(x in k for x in skip_keys):
                     del state_dict[k]
+
+            print(f"Loading weights to {name} from \"{model_path}\""
+                  f"{' [novel mode: mean proto]' if is_novel_eval else ''}")
             self._models[name].load_state_dict(state_dict, strict=False)
+
+            # For novel eval: use mean prototype (unbiased, generalizes better)
+            if is_novel_eval and hasattr(self._models[name], 'prompt_learner'):
+                pl = self._models[name].prompt_learner
+                if hasattr(pl, 'mpre'):
+                    pl.mpre.force_mean_proto = True
