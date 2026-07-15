@@ -24,7 +24,7 @@ from torch.nn import functional as F
 
 from mpre.models.cross_attention import CrossAttentionAggregator
 from mpre.models.description_loader import load_gpt_descriptions
-from mpre.enhancement.losses import info_nce_loss
+from mpre.enhancement.losses import info_nce_loss, aspect_diversity_loss
 
 
 class MPREModule(nn.Module):
@@ -51,6 +51,8 @@ class MPREModule(nn.Module):
         self.use_aspect = self.n_aspects > 1
         self.gate_temperature = getattr(mp, 'GATE_TEMPERATURE', 1.0)
         self.infonce_temperature = getattr(mp, 'INFONCE_TEMP', 0.07)
+        self.aspect_div_weight = getattr(mp, 'ASPECT_DIV_WEIGHT', 0.0)
+        self.aspect_div_type = getattr(mp, 'ASPECT_DIV_TYPE', 'abs_cos')
 
         # ── GPT description features (buffers, not parameters) ──
         result = load_gpt_descriptions(cfg, classnames, clip_model, self.dim, self.dtype)
@@ -175,24 +177,35 @@ class MPREModule(nn.Module):
             visual_protos.append(proto)
         return torch.stack(visual_protos)
 
-    def compute_extra_losses(self, text_features, image_features, labels):
-        """Compute MP-RE auxiliary losses: InfoNCE.
+    def compute_extra_losses(self, image_features, labels):
+        """Compute MP-RE auxiliary losses.
 
         Args:
-            text_features: (batch, dim) — unused (kept for API compatibility)
-            image_features: (batch, dim) — image features
+            image_features: (batch, dim) — image features from the current batch
             labels: (batch,) — class labels
 
         Returns:
-            dict with key 'infonce'
+            dict with zero or more of: 'infonce', 'aspect_div'
         """
         losses = {}
-        if self.use_visual and image_features is not None:
-            unique_labels = labels.unique()
-            visual_proto = self.compute_visual_prototype(image_features, labels)
-            if visual_proto.shape[0] >= 2:
-                text_proto = self.get_text_prototypes(unique_labels)
-                losses['infonce'] = info_nce_loss(text_proto, visual_proto,
-                                                  temperature=self.infonce_temperature)
+
+        if not self.use_visual or image_features is None:
+            return losses
+
+        unique_labels = labels.unique()
+
+        # ── InfoNCE: align text prototypes with visual prototypes ──
+        visual_proto = self.compute_visual_prototype(image_features, labels)
+        if visual_proto.shape[0] >= 2:
+            text_proto = self.get_text_prototypes(unique_labels)
+            losses['infonce'] = info_nce_loss(text_proto, visual_proto,
+                                              temperature=self.infonce_temperature)
+
+        # ── Aspect diversity: encourage diverse aspect decomposition ──
+        div_weight = getattr(self, 'aspect_div_weight', 0.0)
+        if div_weight > 0 and self.use_aspect and not getattr(self, 'force_mean_proto', False):
+            aspects = self.get_aspect_prototypes(unique_labels)
+            div_type = getattr(self, 'aspect_div_type', 'abs_cos')
+            losses['aspect_div'] = aspect_diversity_loss(aspects, div_type=div_type)
 
         return losses

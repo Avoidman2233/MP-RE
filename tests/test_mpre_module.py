@@ -50,11 +50,13 @@ def test_mpre_instantiation():
     assert hasattr(mpre, 'proto_gate'), "Missing proto_gate"
     assert hasattr(mpre, 'visual_proj'), "Missing visual_proj"
     assert hasattr(mpre, 'alpha_tv'), "Missing alpha_tv"
-    assert mpre.proto_gate.shape == (len(classnames), 1), \
-        f"proto_gate shape: {mpre.proto_gate.shape}"
+    # Global class-agnostic gate: single scalar shared across all classes.
+    # Shape (1,) — broadcasts to (n_cls, dim) during forward.
+    assert mpre.proto_gate.shape == (1,), \
+        f"proto_gate should be global scalar (1,), got: {mpre.proto_gate.shape}"
     # Initial gate value ≈ 0.5 (sigmoid(0))
-    assert 0.49 < torch.sigmoid(mpre.proto_gate[0]).item() < 0.51, \
-        f"Initial gate not ~0.5: {torch.sigmoid(mpre.proto_gate[0]).item()}"
+    assert 0.49 < torch.sigmoid(mpre.proto_gate).item() < 0.51, \
+        f"Initial gate not ~0.5: {torch.sigmoid(mpre.proto_gate).item()}"
 
     print(f"[PASS] test_mpre_instantiation — n_cls={mpre.n_cls}, "
           f"n_aspects={mpre.n_aspects}, dim={mpre.dim}")
@@ -131,12 +133,11 @@ def test_compute_extra_losses():
     mpre = mpre.cuda()
 
     batch = 16
-    text_features = torch.randn(batch, mpre.dim, device='cuda')
     image_features = torch.randn(batch, mpre.dim, device='cuda')
     image_features = image_features / image_features.norm(dim=-1, keepdim=True)
     labels = torch.randint(0, 4, (batch,), device='cuda')
 
-    losses = mpre.compute_extra_losses(text_features, image_features, labels)
+    losses = mpre.compute_extra_losses(image_features, labels)
 
     assert isinstance(losses, dict), f"Expected dict, got {type(losses)}"
     for k, v in losses.items():

@@ -142,7 +142,7 @@ class DePT_MP_RE(CoOp_MP_RE):
         infonce_val = None
         if img_feat is not None and self.use_visual:
             extra = model.prompt_learner.mpre.compute_extra_losses(
-                img_feat, img_feat, label)
+                img_feat, label)
             if 'infonce' in extra:
                 infonce_val = extra['infonce']
                 total_loss = total_loss + self.infonce_weight * infonce_val

@@ -6,6 +6,7 @@ import sys
 import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import numpy as np
 from yacs.config import CfgNode as CN
 from mpre.models.clip_utils import load_clip_to_cpu
 
@@ -33,12 +34,12 @@ def test_load_clip_to_cpu():
     for attr in required_attrs:
         assert hasattr(model, attr), f"Missing attribute: {attr}"
 
-    # Check dtype
-    assert model.dtype in [np.float32, np.float16], \
+    # Check dtype is a valid floating-point type
+    import torch
+    assert model.dtype in (torch.float32, torch.float16, torch.bfloat16), \
         f"Unexpected dtype: {model.dtype}"
 
     # Check logit_scale is a scalar param
-    import torch
     assert isinstance(model.logit_scale, torch.Tensor), \
         "logit_scale should be a Tensor"
 
