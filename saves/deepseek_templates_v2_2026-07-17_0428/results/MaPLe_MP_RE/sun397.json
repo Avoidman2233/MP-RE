@@ -1,0 +1,27 @@
+{
+  "method": "MaPLe_MP_RE",
+  "dataset": "sun397",
+  "seeds": [
+    {
+      "seed": 1,
+      "base_acc": 80.322,
+      "novel_acc": 78.465,
+      "hm": 79.38264127415972
+    },
+    {
+      "seed": 2,
+      "base_acc": 80.543,
+      "novel_acc": 79.051,
+      "hm": 79.79002585310226
+    },
+    {
+      "seed": 3,
+      "base_acc": 80.03,
+      "novel_acc": 77.97,
+      "hm": 78.98657088607594
+    }
+  ],
+  "best_seed": 2,
+  "best_hm": 79.79,
+  "avg_hm": 79.39
+}

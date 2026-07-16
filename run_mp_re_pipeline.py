@@ -482,9 +482,14 @@ def main():
     # ── Summary ──
     all_ds = DS_LIST + DS_LIST_LAST
     best = defaultdict(lambda: defaultdict(float))
+    avgs = defaultdict(lambda: defaultdict(list))
     for r in results:
         if r["status"] == "ok" and r.get("hm"):
-            best[r["method"]][r["dataset"]] = max(best[r["method"]][r["dataset"]], r["hm"])
+            ds = r["dataset"]; m = r["method"]
+            best[m][ds] = max(best[m][ds], r["hm"])
+            avgs[m][ds].append(r["hm"])
+
+    avg_hm = {m: {ds: round(sum(v)/len(v),2) for ds,v in d.items()} for m,d in avgs.items()}
 
     print(f"\n{'='*80}")
     print(f"MAPE PIPELINE RESULTS (best seed HM)")
@@ -492,10 +497,28 @@ def main():
     for m in ["CoOp_MP_RE","CoCoOp_MP_RE","DePT_MP_RE","MaPLe_MP_RE"]:
         vals = [best[m][ds] for ds in all_ds if ds in best[m]]
         if vals:
-            avg = sum(vals)/len(vals)
-            print(f"  {m}: avg={avg:.2f}")
+            a = sum(vals)/len(vals)
+            print(f"  {m}: avg={a:.2f}")
             per_ds = "  ".join(f"{S.get(ds,ds)}:{best[m].get(ds,0):.1f}" for ds in all_ds)
             print(f"    {per_ds}")
+
+    print(f"\n{'='*80}")
+    print(f"MAPE PIPELINE RESULTS (avg seed HM)")
+    print(f"{'='*80}")
+    for m in ["CoOp_MP_RE","CoCoOp_MP_RE","DePT_MP_RE","MaPLe_MP_RE"]:
+        vals = [avg_hm[m][ds] for ds in all_ds if ds in avg_hm[m]]
+        if vals:
+            a = sum(vals)/len(vals)
+            print(f"  {m}: avg={a:.2f}")
+            per_ds = "  ".join(f"{S.get(ds,ds)}:{avg_hm[m].get(ds,0):.1f}" for ds in all_ds)
+            print(f"    {per_ds}")
+
+    results_payload = {
+        "best_hm": {m: dict(best[m]) for m in best},
+        "avg_hm": {m: dict(avg_hm[m]) for m in avg_hm},
+        "tasks": results,
+    }
+    json.dump(results_payload, open(out_path, "w"), indent=2)
 
     print(f"\nResults saved to {out_path}")
     ray.shutdown()

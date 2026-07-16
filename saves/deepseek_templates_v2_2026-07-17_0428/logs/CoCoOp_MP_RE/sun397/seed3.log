@@ -1,0 +1,372 @@
+Setting fixed seed: 3
+***************
+** Arguments **
+***************
+backbone: 
+config_file: configs/trainers/CoCoOp/vit_b16_c4_ep10_batch1_ctxv1.yaml
+dataset_config_file: configs/datasets/sun397.yaml
+eval_only: False
+head: 
+load_epoch: None
+model_dir: 
+no_train: False
+opts: ['TRAINER.COCOOP.N_CTX', '2', 'DATASET.NUM_SHOTS', '16', 'DATASET.SUBSAMPLE_CLASSES', 'base', 'OPTIM.MAX_EPOCH', '10', 'TRAINER.MP_RE.USE_PROTOTYPE', 'True', 'TRAINER.MP_RE.N_ASPECTS', '4', 'TRAINER.MP_RE.N_PROTO', '20', 'TRAINER.MP_RE.TEMPLATE_DIR', 'templates_deepseek', 'DATALOADER.TRAIN_X.BATCH_SIZE', '4']
+output_dir: output/sun397/CoCoOp_MP_RE/vit_b16_c4_ep10_batch1_ctxv1_16shots/nctx2_cscFalse_ctpend/CTX_2_epo_10/seed3
+resume: 
+root: /home/lxr/Desktop/LVLM/DATA
+seed: 3
+source_domains: None
+target_domains: None
+trainer: CoCoOp_MP_RE
+transforms: None
+************
+** Config **
+************
+DATALOADER:
+  K_TRANSFORMS: 1
+  NUM_WORKERS: 8
+  RETURN_IMG0: False
+  TEST:
+    BATCH_SIZE: 100
+    SAMPLER: SequentialSampler
+  TRAIN_U:
+    BATCH_SIZE: 32
+    N_DOMAIN: 0
+    N_INS: 16
+    SAME_AS_X: True
+    SAMPLER: RandomSampler
+  TRAIN_X:
+    BATCH_SIZE: 4
+    N_DOMAIN: 0
+    N_INS: 16
+    SAMPLER: RandomSampler
+DATASET:
+  ALL_AS_UNLABELED: False
+  CIFAR_C_LEVEL: 1
+  CIFAR_C_TYPE: 
+  NAME: SUN397
+  NUM_LABELED: -1
+  NUM_SHOTS: 16
+  ROOT: /home/lxr/Desktop/LVLM/DATA
+  SOURCE_DOMAINS: ()
+  STL10_FOLD: -1
+  SUBSAMPLE_CLASSES: base
+  TARGET_DOMAINS: ()
+  VAL_PERCENT: 0.1
+INPUT:
+  COLORJITTER_B: 0.4
+  COLORJITTER_C: 0.4
+  COLORJITTER_H: 0.1
+  COLORJITTER_S: 0.4
+  CROP_PADDING: 4
+  CUTOUT_LEN: 16
+  CUTOUT_N: 1
+  GB_K: 21
+  GB_P: 0.5
+  GN_MEAN: 0.0
+  GN_STD: 0.15
+  INTERPOLATION: bicubic
+  NO_TRANSFORM: False
+  PIXEL_MEAN: [0.48145466, 0.4578275, 0.40821073]
+  PIXEL_STD: [0.26862954, 0.26130258, 0.27577711]
+  RANDAUGMENT_M: 10
+  RANDAUGMENT_N: 2
+  RGS_P: 0.2
+  RRCROP_SCALE: (0.08, 1.0)
+  SIZE: (224, 224)
+  TRANSFORMS: ('random_resized_crop', 'random_flip', 'normalize')
+MODEL:
+  BACKBONE:
+    NAME: ViT-B/16
+    PRETRAINED: True
+  HEAD:
+    ACTIVATION: relu
+    BN: True
+    DROPOUT: 0.0
+    HIDDEN_LAYERS: ()
+    NAME: 
+  INIT_WEIGHTS: 
+OPTIM:
+  ADAM_BETA1: 0.9
+  ADAM_BETA2: 0.999
+  BASE_LR_MULT: 0.1
+  GAMMA: 0.1
+  LR: 0.002
+  LR_SCHEDULER: cosine
+  MAX_EPOCH: 10
+  MOMENTUM: 0.9
+  NAME: sgd
+  NEW_LAYERS: ()
+  RMSPROP_ALPHA: 0.99
+  SGD_DAMPNING: 0
+  SGD_NESTEROV: False
+  STAGED_LR: False
+  STEPSIZE: (-1,)
+  WARMUP_CONS_LR: 1e-05
+  WARMUP_EPOCH: 1
+  WARMUP_MIN_LR: 1e-05
+  WARMUP_RECOUNT: True
+  WARMUP_TYPE: constant
+  WEIGHT_DECAY: 0.0005
+OUTPUT_DIR: output/sun397/CoCoOp_MP_RE/vit_b16_c4_ep10_batch1_ctxv1_16shots/nctx2_cscFalse_ctpend/CTX_2_epo_10/seed3
+RESUME: 
+SEED: 3
+TEST:
+  COMPUTE_CMAT: False
+  EVALUATOR: Classification
+  FINAL_MODEL: last_step
+  NO_TEST: False
+  PER_CLASS_RESULT: False
+  SPLIT: test
+TRAIN:
+  CHECKPOINT_FREQ: 0
+  COUNT_ITER: train_x
+  PRINT_FREQ: 100
+TRAINER:
+  ATPROMPT:
+    ATT1_TEXT: none
+    ATT2_TEXT: none
+    ATT3_TEXT: none
+    ATT_NUM: 0
+    N_ATT1: 4
+    N_ATT2: 4
+    N_ATT3: 4
+    USE_ATPROMPT: False
+  CDAC:
+    CLASS_LR_MULTI: 10
+    P_THRESH: 0.95
+    RAMPUP_COEF: 30
+    RAMPUP_ITRS: 1000
+    STRONG_TRANSFORMS: ()
+    TOPK_MATCH: 5
+  COCOOP:
+    CTX_INIT: a photo of a
+    N_CTX: 2
+    PREC: fp16
+  COOP:
+    CLASS_TOKEN_POSITION: end
+    CSC: False
+    CTX_INIT: False
+    N_CTX: 16
+    PREC: fp16
+    W: 2.0
+  CROSSGRAD:
+    ALPHA_D: 0.5
+    ALPHA_F: 0.5
+    EPS_D: 1.0
+    EPS_F: 1.0
+  DAEL:
+    CONF_THRE: 0.95
+    STRONG_TRANSFORMS: ()
+    WEIGHT_U: 0.5
+  DAELDG:
+    CONF_THRE: 0.95
+    STRONG_TRANSFORMS: ()
+    WEIGHT_U: 0.5
+  DDAIG:
+    ALPHA: 0.5
+    CLAMP: False
+    CLAMP_MAX: 1.0
+    CLAMP_MIN: -1.0
+    G_ARCH: 
+    LMDA: 0.3
+    WARMUP: 0
+  DOMAINMIX:
+    ALPHA: 1.0
+    BETA: 1.0
+    TYPE: crossdomain
+  ENTMIN:
+    LMDA: 0.001
+  FILM:
+    LINEAR_PROBE: True
+  FIXMATCH:
+    CONF_THRE: 0.95
+    STRONG_TRANSFORMS: ()
+    WEIGHT_U: 1.0
+  IVLP:
+    CTX_INIT: a photo of a
+    IMG_WEIGHT: 0.5
+    N_CTX_TEXT: 2
+    N_CTX_VISION: 2
+    PREC: fp16
+    PROMPT_DEPTH_TEXT: 9
+    PROMPT_DEPTH_VISION: 9
+  LINEAR_PROBE:
+    TEST_TIME_FUSION: True
+    TYPE: linear
+    WEIGHT: 0.7
+  M3SDA:
+    LMDA: 0.5
+    N_STEP_F: 4
+  MAPLE:
+    CTX_INIT: a photo of a
+    N_CTX: 2
+    PREC: fp16
+    PROMPT_DEPTH: 9
+  MCD:
+    N_STEP_F: 4
+  MEANTEACHER:
+    EMA_ALPHA: 0.999
+    RAMPUP: 5
+    WEIGHT_U: 1.0
+  METAPROTO:
+    EPISODES_PER_EPOCH: 100
+    K_SHOT: 1
+    N_PROTO: 20
+    N_QUERY: 3
+    N_WAY: 5
+    PROTO_AGG_METHOD: mean
+    PROTO_WEIGHT: 1.0
+    REG_LAMBDA: 0.01
+    TASK_AUG: True
+    USE_EPISODIC: False
+    USE_PROTOTYPE: True
+  MIXMATCH:
+    MIXUP_BETA: 0.75
+    RAMPUP: 20000
+    TEMP: 2.0
+    WEIGHT_U: 100.0
+  MME:
+    LMDA: 0.1
+  MP_RE:
+    ASPECT_DIV_TYPE: abs_cos
+    ASPECT_DIV_WEIGHT: 0.0
+    GATE_LR_RATIO: 1.0
+    GATE_TEMPERATURE: 0.5
+    INFONCE_TEMP: 0.2
+    INFONCE_WEIGHT: 0.1
+    MPRE_LR_RATIO: 0.5
+    MPRE_WEIGHT_DECAY: 0.0005
+    N_ASPECTS: 4
+    N_PROTO: 20
+    SINGLE_Q: False
+    TEMPLATE_DIR: templates_deepseek
+    USE_PROTOTYPE: True
+    USE_VISUAL: True
+  NAME: CoCoOp_MP_RE
+  NAMES_TO_UPDATE: ['prompt_learner', 'linear_probe', 'film']
+  SE:
+    CONF_THRE: 0.95
+    EMA_ALPHA: 0.999
+    RAMPUP: 300
+USE_CUDA: True
+VERBOSE: True
+VERSION: 1
+Loading trainer: CoCoOp_MP_RE
+Loading dataset: SUN397
+Reading split from /home/lxr/Desktop/LVLM/DATA/sun397/split_zhou_SUN397.json
+Loading preprocessed few-shot data from /home/lxr/Desktop/LVLM/DATA/sun397/split_fewshot/shot_16-seed_3.pkl
+SUBSAMPLE BASE CLASSES!
+Building transform_train
++ random resized crop (size=(224, 224), scale=(0.08, 1.0))
++ random flip
++ to torch tensor of range [0, 1]
++ normalization (mean=[0.48145466, 0.4578275, 0.40821073], std=[0.26862954, 0.26130258, 0.27577711])
+Building transform_test
++ resize the smaller edge to 224
++ 224x224 center crop
++ to torch tensor of range [0, 1]
++ normalization (mean=[0.48145466, 0.4578275, 0.40821073], std=[0.26862954, 0.26130258, 0.27577711])
+---------  ------
+Dataset    SUN397
+# classes  199
+# train_x  3,184
+# val      796
+# test     9,950
+---------  ------
+build model vit is True
+build model vit is True
+Loading evaluator: Classification
+No checkpoint found, train from scratch
+epoch [1/10] batch [100/796] time 0.825 (0.661) data 0.000 (0.006) loss 3.5430 (2.5590) ce 3.4023 (2.4198) nce 1.3984 (1.3922) lr 1.0000e-05 eta 1:26:35
+epoch [1/10] batch [200/796] time 0.525 (0.621) data 0.000 (0.003) loss 0.5718 (2.4704) ce 0.4329 (2.3315) nce 1.3906 (1.3893) lr 1.0000e-05 eta 1:20:17
+epoch [1/10] batch [300/796] time 0.532 (0.593) data 0.000 (0.002) loss 2.7773 (2.3339) ce 2.6406 (2.1953) nce 1.3750 (1.3857) lr 1.0000e-05 eta 1:15:42
+epoch [1/10] batch [400/796] time 0.531 (0.579) data 0.000 (0.002) loss 3.3125 (2.2756) ce 3.1719 (2.1369) nce 1.4062 (1.3870) lr 1.0000e-05 eta 1:13:00
+epoch [1/10] batch [500/796] time 0.530 (0.571) data 0.000 (0.001) loss 2.6504 (2.2026) ce 2.5117 (2.0638) nce 1.3789 (1.3876) lr 1.0000e-05 eta 1:10:58
+epoch [1/10] batch [600/796] time 0.538 (0.566) data 0.000 (0.001) loss 0.4575 (2.1640) ce 0.3181 (2.0252) nce 1.3926 (1.3873) lr 1.0000e-05 eta 1:09:22
+epoch [1/10] batch [700/796] time 0.246 (0.544) data 0.000 (0.001) loss 0.7446 (2.1184) ce 0.6055 (1.9796) nce 1.3926 (1.3879) lr 1.0000e-05 eta 1:05:51
+Epoch [1/10] avg  ce: 1.9353  loss: 2.0739  nce: 1.3862
+epoch [2/10] batch [100/796] time 0.527 (0.540) data 0.000 (0.005) loss 0.9536 (1.2921) ce 0.8154 (1.1538) nce 1.3818 (1.3825) lr 2.0000e-03 eta 1:03:37
+epoch [2/10] batch [200/796] time 0.544 (0.538) data 0.000 (0.003) loss 0.3779 (1.2578) ce 0.2386 (1.1198) nce 1.3916 (1.3802) lr 2.0000e-03 eta 1:02:29
+epoch [2/10] batch [300/796] time 0.533 (0.538) data 0.000 (0.002) loss 2.1055 (1.2145) ce 1.9688 (1.0766) nce 1.3750 (1.3786) lr 2.0000e-03 eta 1:01:31
+epoch [2/10] batch [400/796] time 0.539 (0.538) data 0.000 (0.001) loss 0.5303 (1.1979) ce 0.3909 (1.0601) nce 1.3926 (1.3780) lr 2.0000e-03 eta 1:00:36
+epoch [2/10] batch [500/796] time 0.534 (0.537) data 0.000 (0.001) loss 2.2637 (1.2001) ce 2.1270 (1.0623) nce 1.3730 (1.3771) lr 2.0000e-03 eta 0:59:41
+epoch [2/10] batch [600/796] time 0.543 (0.537) data 0.000 (0.001) loss 1.2666 (1.2004) ce 1.1289 (1.0627) nce 1.3809 (1.3766) lr 2.0000e-03 eta 0:58:47
+epoch [2/10] batch [700/796] time 0.535 (0.537) data 0.000 (0.001) loss 0.3640 (1.1912) ce 0.2286 (1.0538) nce 1.3535 (1.3742) lr 2.0000e-03 eta 0:57:53
+Epoch [2/10] avg  ce: 1.0446  loss: 1.1819  nce: 1.3737
+epoch [3/10] batch [100/796] time 0.245 (0.262) data 0.000 (0.006) loss 0.2271 (1.0331) ce 0.0911 (0.8966) nce 1.3604 (1.3654) lr 1.9511e-03 eta 0:27:23
+epoch [3/10] batch [200/796] time 0.244 (0.253) data 0.000 (0.003) loss 1.1221 (1.0914) ce 0.9873 (0.9549) nce 1.3496 (1.3647) lr 1.9511e-03 eta 0:26:00
+epoch [3/10] batch [300/796] time 0.244 (0.250) data 0.000 (0.002) loss 0.8193 (1.0825) ce 0.6821 (0.9462) nce 1.3711 (1.3629) lr 1.9511e-03 eta 0:25:17
+epoch [3/10] batch [400/796] time 0.244 (0.249) data 0.000 (0.001) loss 0.7520 (1.0725) ce 0.6162 (0.9363) nce 1.3574 (1.3620) lr 1.9511e-03 eta 0:24:43
+epoch [3/10] batch [500/796] time 0.246 (0.248) data 0.000 (0.001) loss 0.6724 (1.0787) ce 0.5347 (0.9426) nce 1.3779 (1.3609) lr 1.9511e-03 eta 0:24:13
+epoch [3/10] batch [600/796] time 0.244 (0.247) data 0.000 (0.001) loss 1.6289 (1.0532) ce 1.4902 (0.9172) nce 1.3828 (1.3602) lr 1.9511e-03 eta 0:23:45
+epoch [3/10] batch [700/796] time 0.245 (0.247) data 0.000 (0.001) loss 0.4683 (1.0494) ce 0.3325 (0.9134) nce 1.3584 (1.3601) lr 1.9511e-03 eta 0:23:18
+Epoch [3/10] avg  ce: 0.9126  loss: 1.0485  nce: 1.3594
+epoch [4/10] batch [100/796] time 0.245 (0.250) data 0.000 (0.005) loss 0.8916 (1.0524) ce 0.7563 (0.9172) nce 1.3535 (1.3521) lr 1.8090e-03 eta 0:22:45
+epoch [4/10] batch [200/796] time 0.244 (0.247) data 0.000 (0.003) loss 0.3865 (1.0221) ce 0.2537 (0.8875) nce 1.3281 (1.3461) lr 1.8090e-03 eta 0:22:07
+epoch [4/10] batch [300/796] time 0.244 (0.246) data 0.000 (0.002) loss 1.0488 (1.0383) ce 0.9111 (0.9039) nce 1.3789 (1.3441) lr 1.8090e-03 eta 0:21:38
+epoch [4/10] batch [400/796] time 0.244 (0.246) data 0.000 (0.001) loss 0.5869 (1.0040) ce 0.4517 (0.8700) nce 1.3496 (1.3404) lr 1.8090e-03 eta 0:21:10
+epoch [4/10] batch [500/796] time 0.245 (0.246) data 0.000 (0.001) loss 1.8916 (1.0124) ce 1.7588 (0.8785) nce 1.3271 (1.3392) lr 1.8090e-03 eta 0:20:45
+epoch [4/10] batch [600/796] time 0.244 (0.245) data 0.000 (0.001) loss 0.5273 (1.0097) ce 0.3984 (0.8758) nce 1.2881 (1.3393) lr 1.8090e-03 eta 0:20:19
+epoch [4/10] batch [700/796] time 0.244 (0.245) data 0.000 (0.001) loss 1.1006 (1.0109) ce 0.9648 (0.8769) nce 1.3574 (1.3398) lr 1.8090e-03 eta 0:19:54
+Epoch [4/10] avg  ce: 0.8881  loss: 1.0220  nce: 1.3391
+epoch [5/10] batch [100/796] time 0.244 (0.251) data 0.000 (0.006) loss 0.7412 (0.9697) ce 0.6089 (0.8375) nce 1.3232 (1.3216) lr 1.5878e-03 eta 0:19:33
+epoch [5/10] batch [200/796] time 0.245 (0.248) data 0.000 (0.003) loss 1.9902 (0.9502) ce 1.8604 (0.8181) nce 1.3027 (1.3213) lr 1.5878e-03 eta 0:18:54
+epoch [5/10] batch [300/796] time 0.245 (0.247) data 0.000 (0.002) loss 0.1786 (0.9410) ce 0.0406 (0.8089) nce 1.3809 (1.3211) lr 1.5878e-03 eta 0:18:25
+epoch [5/10] batch [400/796] time 0.243 (0.246) data 0.000 (0.002) loss 0.5117 (0.9368) ce 0.3789 (0.8046) nce 1.3301 (1.3223) lr 1.5878e-03 eta 0:17:57
+epoch [5/10] batch [500/796] time 0.245 (0.246) data 0.000 (0.001) loss 0.4749 (0.9327) ce 0.3428 (0.8004) nce 1.3203 (1.3233) lr 1.5878e-03 eta 0:17:31
+epoch [5/10] batch [600/796] time 0.244 (0.246) data 0.000 (0.001) loss 3.2090 (0.9397) ce 3.0742 (0.8075) nce 1.3438 (1.3221) lr 1.5878e-03 eta 0:17:06
+epoch [5/10] batch [700/796] time 0.244 (0.246) data 0.000 (0.001) loss 1.3682 (0.9465) ce 1.2383 (0.8143) nce 1.2988 (1.3215) lr 1.5878e-03 eta 0:16:40
+Epoch [5/10] avg  ce: 0.8131  loss: 0.9453  nce: 1.3221
+epoch [6/10] batch [100/796] time 0.243 (0.250) data 0.000 (0.005) loss 1.3047 (0.7760) ce 1.1719 (0.6443) nce 1.3242 (1.3165) lr 1.3090e-03 eta 0:16:08
+epoch [6/10] batch [200/796] time 0.243 (0.247) data 0.000 (0.003) loss 0.5376 (0.8524) ce 0.4070 (0.7212) nce 1.3047 (1.3112) lr 1.3090e-03 eta 0:15:32
+epoch [6/10] batch [300/796] time 0.244 (0.246) data 0.000 (0.002) loss 1.6074 (0.8768) ce 1.4736 (0.7462) nce 1.3379 (1.3068) lr 1.3090e-03 eta 0:15:04
+epoch [6/10] batch [400/796] time 0.244 (0.246) data 0.000 (0.001) loss 0.8921 (0.8751) ce 0.7622 (0.7443) nce 1.2998 (1.3079) lr 1.3090e-03 eta 0:14:38
+epoch [6/10] batch [500/796] time 0.246 (0.245) data 0.000 (0.001) loss 0.6836 (0.8478) ce 0.5527 (0.7172) nce 1.3115 (1.3060) lr 1.3090e-03 eta 0:14:13
+epoch [6/10] batch [600/796] time 0.245 (0.245) data 0.000 (0.001) loss 0.2808 (0.8624) ce 0.1503 (0.7320) nce 1.3066 (1.3045) lr 1.3090e-03 eta 0:13:49
+epoch [6/10] batch [700/796] time 0.247 (0.245) data 0.000 (0.001) loss 0.3389 (0.8703) ce 0.2086 (0.7400) nce 1.3037 (1.3037) lr 1.3090e-03 eta 0:13:24
+Epoch [6/10] avg  ce: 0.7463  loss: 0.8766  nce: 1.3031
+epoch [7/10] batch [100/796] time 0.245 (0.250) data 0.000 (0.006) loss 0.2118 (0.8083) ce 0.0773 (0.6786) nce 1.3447 (1.2975) lr 1.0000e-03 eta 0:12:52
+epoch [7/10] batch [200/796] time 0.244 (0.248) data 0.000 (0.003) loss 1.9873 (0.8560) ce 1.8564 (0.7266) nce 1.3066 (1.2939) lr 1.0000e-03 eta 0:12:18
+epoch [7/10] batch [300/796] time 0.245 (0.246) data 0.000 (0.002) loss 1.5068 (0.8358) ce 1.3750 (0.7065) nce 1.3164 (1.2934) lr 1.0000e-03 eta 0:11:50
+epoch [7/10] batch [400/796] time 0.244 (0.246) data 0.000 (0.001) loss 0.9468 (0.8333) ce 0.8428 (0.7042) nce 1.0410 (1.2915) lr 1.0000e-03 eta 0:11:24
+epoch [7/10] batch [500/796] time 0.245 (0.246) data 0.000 (0.001) loss 0.3455 (0.8488) ce 0.2223 (0.7200) nce 1.2324 (1.2876) lr 1.0000e-03 eta 0:10:59
+epoch [7/10] batch [600/796] time 0.244 (0.246) data 0.000 (0.001) loss 0.4927 (0.8514) ce 0.3704 (0.7227) nce 1.2236 (1.2866) lr 1.0000e-03 eta 0:10:34
+epoch [7/10] batch [700/796] time 0.244 (0.245) data 0.000 (0.001) loss 0.6602 (0.8462) ce 0.5293 (0.7174) nce 1.3086 (1.2873) lr 1.0000e-03 eta 0:10:09
+Epoch [7/10] avg  ce: 0.7216  loss: 0.8503  nce: 1.2874
+epoch [8/10] batch [100/796] time 0.243 (0.248) data 0.000 (0.005) loss 0.6025 (0.7509) ce 0.4758 (0.6242) nce 1.2656 (1.2679) lr 6.9098e-04 eta 0:09:28
+epoch [8/10] batch [200/796] time 0.244 (0.246) data 0.000 (0.003) loss 1.2109 (0.7777) ce 1.0850 (0.6502) nce 1.2646 (1.2754) lr 6.9098e-04 eta 0:08:58
+epoch [8/10] batch [300/796] time 0.244 (0.245) data 0.000 (0.002) loss 0.1570 (0.7295) ce 0.0310 (0.6025) nce 1.2598 (1.2707) lr 6.9098e-04 eta 0:08:31
+epoch [8/10] batch [400/796] time 0.244 (0.245) data 0.000 (0.001) loss 0.2224 (0.7311) ce 0.0889 (0.6040) nce 1.3340 (1.2709) lr 6.9098e-04 eta 0:08:06
+epoch [8/10] batch [500/796] time 0.244 (0.245) data 0.000 (0.001) loss 1.0938 (0.7433) ce 0.9712 (0.6162) nce 1.2285 (1.2715) lr 6.9098e-04 eta 0:07:41
+epoch [8/10] batch [600/796] time 0.244 (0.245) data 0.000 (0.001) loss 1.3252 (0.7733) ce 1.2031 (0.6466) nce 1.2197 (1.2676) lr 6.9098e-04 eta 0:07:17
+epoch [8/10] batch [700/796] time 0.249 (0.245) data 0.000 (0.001) loss 0.6099 (0.7800) ce 0.4812 (0.6536) nce 1.2852 (1.2640) lr 6.9098e-04 eta 0:06:52
+Epoch [8/10] avg  ce: 0.6636  loss: 0.7901  nce: 1.2648
+epoch [9/10] batch [100/796] time 0.244 (0.250) data 0.000 (0.005) loss 0.3804 (0.7738) ce 0.2487 (0.6467) nce 1.3184 (1.2713) lr 4.1221e-04 eta 0:06:12
+epoch [9/10] batch [200/796] time 0.246 (0.247) data 0.000 (0.003) loss 0.2383 (0.7432) ce 0.1038 (0.6167) nce 1.3438 (1.2650) lr 4.1221e-04 eta 0:05:44
+epoch [9/10] batch [300/796] time 0.245 (0.246) data 0.000 (0.002) loss 1.6240 (0.7571) ce 1.4971 (0.6317) nce 1.2656 (1.2544) lr 4.1221e-04 eta 0:05:18
+epoch [9/10] batch [400/796] time 0.246 (0.246) data 0.000 (0.001) loss 0.3318 (0.7420) ce 0.1964 (0.6168) nce 1.3535 (1.2523) lr 4.1221e-04 eta 0:04:53
+epoch [9/10] batch [500/796] time 0.245 (0.246) data 0.000 (0.001) loss 0.9062 (0.7373) ce 0.7783 (0.6120) nce 1.2793 (1.2527) lr 4.1221e-04 eta 0:04:28
+epoch [9/10] batch [600/796] time 0.243 (0.246) data 0.000 (0.001) loss 1.7822 (0.7203) ce 1.6475 (0.5954) nce 1.3516 (1.2498) lr 4.1221e-04 eta 0:04:03
+epoch [9/10] batch [700/796] time 0.245 (0.245) data 0.000 (0.001) loss 0.9731 (0.7172) ce 0.8491 (0.5922) nce 1.2422 (1.2497) lr 4.1221e-04 eta 0:03:38
+Epoch [9/10] avg  ce: 0.5881  loss: 0.7130  nce: 1.2489
+epoch [10/10] batch [100/796] time 0.245 (0.250) data 0.000 (0.005) loss 1.5205 (0.7665) ce 1.4033 (0.6431) nce 1.1719 (1.2333) lr 1.9098e-04 eta 0:02:53
+epoch [10/10] batch [200/796] time 0.244 (0.247) data 0.000 (0.003) loss 1.7041 (0.7164) ce 1.5801 (0.5929) nce 1.2402 (1.2346) lr 1.9098e-04 eta 0:02:27
+epoch [10/10] batch [300/796] time 0.244 (0.246) data 0.000 (0.002) loss 0.5396 (0.6900) ce 0.4143 (0.5667) nce 1.2520 (1.2335) lr 1.9098e-04 eta 0:02:02
+epoch [10/10] batch [400/796] time 0.245 (0.246) data 0.000 (0.001) loss 1.5381 (0.6955) ce 1.4072 (0.5722) nce 1.3096 (1.2329) lr 1.9098e-04 eta 0:01:37
+epoch [10/10] batch [500/796] time 0.245 (0.245) data 0.000 (0.001) loss 0.2139 (0.6970) ce 0.0925 (0.5737) nce 1.2139 (1.2332) lr 1.9098e-04 eta 0:01:12
+epoch [10/10] batch [600/796] time 0.246 (0.245) data 0.000 (0.001) loss 0.7905 (0.7048) ce 0.6641 (0.5817) nce 1.2637 (1.2314) lr 1.9098e-04 eta 0:00:48
+epoch [10/10] batch [700/796] time 0.245 (0.245) data 0.000 (0.001) loss 0.3340 (0.6972) ce 0.2106 (0.5742) nce 1.2344 (1.2300) lr 1.9098e-04 eta 0:00:23
+Checkpoint saved to output/sun397/CoCoOp_MP_RE/vit_b16_c4_ep10_batch1_ctxv1_16shots/nctx2_cscFalse_ctpend/CTX_2_epo_10/seed3/prompt_learner/model.pth.tar-10
+Epoch [10/10] avg  ce: 0.5687  loss: 0.6916  nce: 1.2288
+Finish training
+Deploy the last-epoch model
+Evaluate on the *test* set
+  0%|          | 0/100 [00:00<?, ?it/s]  1%|          | 1/100 [00:05<09:13,  5.60s/it]  2%|▏         | 2/100 [00:08<06:04,  3.72s/it]  3%|▎         | 3/100 [00:10<04:53,  3.02s/it]  4%|▍         | 4/100 [00:12<04:18,  2.70s/it]  5%|▌         | 5/100 [00:14<03:59,  2.52s/it]  6%|▌         | 6/100 [00:16<03:46,  2.41s/it]  7%|▋         | 7/100 [00:19<03:38,  2.34s/it]  8%|▊         | 8/100 [00:21<03:31,  2.30s/it]  9%|▉         | 9/100 [00:23<03:26,  2.27s/it] 10%|█         | 10/100 [00:25<03:22,  2.25s/it] 11%|█         | 11/100 [00:27<03:18,  2.24s/it] 12%|█▏        | 12/100 [00:30<03:16,  2.23s/it] 13%|█▎        | 13/100 [00:32<03:13,  2.22s/it] 14%|█▍        | 14/100 [00:34<03:10,  2.22s/it] 15%|█▌        | 15/100 [00:36<03:07,  2.21s/it] 16%|█▌        | 16/100 [00:38<03:05,  2.21s/it] 17%|█▋        | 17/100 [00:41<03:03,  2.22s/it] 18%|█▊        | 18/100 [00:43<03:01,  2.21s/it] 19%|█▉        | 19/100 [00:45<02:59,  2.21s/it] 20%|██        | 20/100 [00:47<02:56,  2.21s/it] 21%|██        | 21/100 [00:49<02:54,  2.21s/it] 22%|██▏       | 22/100 [00:52<02:52,  2.21s/it] 23%|██▎       | 23/100 [00:54<02:49,  2.21s/it] 24%|██▍       | 24/100 [00:56<02:47,  2.21s/it] 25%|██▌       | 25/100 [00:58<02:45,  2.20s/it] 26%|██▌       | 26/100 [01:00<02:43,  2.21s/it] 27%|██▋       | 27/100 [01:03<02:40,  2.20s/it] 28%|██▊       | 28/100 [01:05<02:38,  2.20s/it] 29%|██▉       | 29/100 [01:07<02:36,  2.21s/it] 30%|███       | 30/100 [01:09<02:34,  2.21s/it] 31%|███       | 31/100 [01:11<02:32,  2.21s/it] 32%|███▏      | 32/100 [01:14<02:29,  2.20s/it] 33%|███▎      | 33/100 [01:16<02:27,  2.20s/it] 34%|███▍      | 34/100 [01:18<02:25,  2.20s/it] 35%|███▌      | 35/100 [01:20<02:23,  2.21s/it] 36%|███▌      | 36/100 [01:23<02:21,  2.21s/it] 37%|███▋      | 37/100 [01:25<02:19,  2.21s/it] 38%|███▊      | 38/100 [01:27<02:16,  2.20s/it] 39%|███▉      | 39/100 [01:29<02:14,  2.20s/it] 40%|████      | 40/100 [01:31<02:12,  2.21s/it] 41%|████      | 41/100 [01:34<02:10,  2.21s/it] 42%|████▏     | 42/100 [01:36<02:07,  2.21s/it] 43%|████▎     | 43/100 [01:38<02:06,  2.21s/it] 44%|████▍     | 44/100 [01:40<02:03,  2.21s/it] 45%|████▌     | 45/100 [01:42<02:01,  2.21s/it] 46%|████▌     | 46/100 [01:45<01:59,  2.21s/it] 47%|████▋     | 47/100 [01:47<01:56,  2.21s/it] 48%|████▊     | 48/100 [01:49<01:54,  2.21s/it] 49%|████▉     | 49/100 [01:51<01:52,  2.21s/it] 50%|█████     | 50/100 [01:53<01:50,  2.21s/it] 51%|█████     | 51/100 [01:56<01:48,  2.21s/it] 52%|█████▏    | 52/100 [01:58<01:45,  2.21s/it] 53%|█████▎    | 53/100 [02:00<01:43,  2.21s/it] 54%|█████▍    | 54/100 [02:02<01:41,  2.21s/it] 55%|█████▌    | 55/100 [02:04<01:39,  2.21s/it] 56%|█████▌    | 56/100 [02:07<01:37,  2.21s/it] 57%|█████▋    | 57/100 [02:09<01:34,  2.21s/it] 58%|█████▊    | 58/100 [02:11<01:32,  2.20s/it] 59%|█████▉    | 59/100 [02:13<01:30,  2.20s/it] 60%|██████    | 60/100 [02:15<01:28,  2.21s/it] 61%|██████    | 61/100 [02:18<01:26,  2.21s/it] 62%|██████▏   | 62/100 [02:20<01:23,  2.21s/it] 63%|██████▎   | 63/100 [02:22<01:21,  2.21s/it] 64%|██████▍   | 64/100 [02:24<01:19,  2.21s/it] 65%|██████▌   | 65/100 [02:27<01:17,  2.21s/it] 66%|██████▌   | 66/100 [02:29<01:15,  2.21s/it] 67%|██████▋   | 67/100 [02:31<01:12,  2.20s/it] 68%|██████▊   | 68/100 [02:33<01:10,  2.21s/it] 69%|██████▉   | 69/100 [02:35<01:08,  2.20s/it] 70%|███████   | 70/100 [02:38<01:06,  2.20s/it] 71%|███████   | 71/100 [02:40<01:03,  2.20s/it] 72%|███████▏  | 72/100 [02:42<01:01,  2.21s/it] 73%|███████▎  | 73/100 [02:44<00:59,  2.21s/it] 74%|███████▍  | 74/100 [02:46<00:57,  2.21s/it] 75%|███████▌  | 75/100 [02:49<00:55,  2.21s/it] 76%|███████▌  | 76/100 [02:51<00:52,  2.21s/it] 77%|███████▋  | 77/100 [02:53<00:50,  2.21s/it] 78%|███████▊  | 78/100 [02:55<00:48,  2.20s/it] 79%|███████▉  | 79/100 [02:57<00:46,  2.20s/it] 80%|████████  | 80/100 [03:00<00:44,  2.21s/it] 81%|████████  | 81/100 [03:02<00:41,  2.21s/it] 82%|████████▏ | 82/100 [03:04<00:39,  2.21s/it] 83%|████████▎ | 83/100 [03:06<00:37,  2.21s/it] 84%|████████▍ | 84/100 [03:08<00:35,  2.21s/it] 85%|████████▌ | 85/100 [03:11<00:33,  2.21s/it] 86%|████████▌ | 86/100 [03:13<00:30,  2.20s/it] 87%|████████▋ | 87/100 [03:15<00:28,  2.20s/it] 88%|████████▊ | 88/100 [03:17<00:26,  2.20s/it] 89%|████████▉ | 89/100 [03:19<00:24,  2.20s/it] 90%|█████████ | 90/100 [03:22<00:21,  2.20s/it] 91%|█████████ | 91/100 [03:24<00:19,  2.20s/it] 92%|█████████▏| 92/100 [03:26<00:17,  2.20s/it] 93%|█████████▎| 93/100 [03:28<00:15,  2.20s/it] 94%|█████████▍| 94/100 [03:30<00:13,  2.20s/it] 95%|█████████▌| 95/100 [03:33<00:10,  2.20s/it] 96%|█████████▌| 96/100 [03:35<00:08,  2.20s/it] 97%|█████████▋| 97/100 [03:37<00:06,  2.20s/it] 98%|█████████▊| 98/100 [03:39<00:04,  2.20s/it] 99%|█████████▉| 99/100 [03:41<00:02,  2.20s/it]100%|██████████| 100/100 [03:43<00:00,  1.89s/it]100%|██████████| 100/100 [03:43<00:00,  2.23s/it]
+=> result
+* total: 9,950
+* correct: 8,011
+* accuracy: 80.513%
+* error: 19.49%
+* macro_f1: 80.31%
+Elapsed: 0:43:59

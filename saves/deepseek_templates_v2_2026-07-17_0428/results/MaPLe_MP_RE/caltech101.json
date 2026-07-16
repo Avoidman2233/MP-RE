@@ -1,0 +1,27 @@
+{
+  "method": "MaPLe_MP_RE",
+  "dataset": "caltech101",
+  "seeds": [
+    {
+      "seed": 1,
+      "base_acc": 97.999,
+      "novel_acc": 93.996,
+      "hm": 95.95576972316987
+    },
+    {
+      "seed": 2,
+      "base_acc": 98.386,
+      "novel_acc": 92.904,
+      "hm": 95.56644826180144
+    },
+    {
+      "seed": 3,
+      "base_acc": 98.386,
+      "novel_acc": 95.087,
+      "hm": 96.70837359218082
+    }
+  ],
+  "best_seed": 3,
+  "best_hm": 96.71,
+  "avg_hm": 96.08
+}

@@ -1,0 +1,298 @@
+Setting fixed seed: 2
+***************
+** Arguments **
+***************
+backbone: 
+config_file: configs/trainers/CoOp/vit_b16.yaml
+dataset_config_file: configs/datasets/stanford_cars.yaml
+eval_only: False
+head: 
+load_epoch: None
+model_dir: 
+no_train: False
+opts: ['TRAINER.COOP.CSC', 'False', 'TRAINER.COOP.CLASS_TOKEN_POSITION', 'end', 'TRAINER.MP_RE.USE_PROTOTYPE', 'True', 'TRAINER.MP_RE.N_ASPECTS', '4', 'TRAINER.MP_RE.N_PROTO', '20', 'TRAINER.MP_RE.TEMPLATE_DIR', 'templates_deepseek', 'TRAINER.COOP.N_CTX', '2', 'OPTIM.MAX_EPOCH', '100']
+output_dir: 
+resume: 
+root: /home/lxr/Desktop/LVLM/DATA
+seed: 2
+source_domains: None
+target_domains: None
+trainer: CoOp_MP_RE
+transforms: None
+************
+** Config **
+************
+DATALOADER:
+  K_TRANSFORMS: 1
+  NUM_WORKERS: 8
+  RETURN_IMG0: False
+  TEST:
+    BATCH_SIZE: 100
+    SAMPLER: SequentialSampler
+  TRAIN_U:
+    BATCH_SIZE: 32
+    N_DOMAIN: 0
+    N_INS: 16
+    SAME_AS_X: True
+    SAMPLER: RandomSampler
+  TRAIN_X:
+    BATCH_SIZE: 32
+    N_DOMAIN: 0
+    N_INS: 16
+    SAMPLER: RandomSampler
+DATASET:
+  ALL_AS_UNLABELED: False
+  CIFAR_C_LEVEL: 1
+  CIFAR_C_TYPE: 
+  NAME: StanfordCars
+  NUM_LABELED: -1
+  NUM_SHOTS: 16
+  ROOT: /home/lxr/Desktop/LVLM/DATA
+  SOURCE_DOMAINS: ()
+  STL10_FOLD: -1
+  SUBSAMPLE_CLASSES: all
+  TARGET_DOMAINS: ()
+  VAL_PERCENT: 0.1
+INPUT:
+  COLORJITTER_B: 0.4
+  COLORJITTER_C: 0.4
+  COLORJITTER_H: 0.1
+  COLORJITTER_S: 0.4
+  CROP_PADDING: 4
+  CUTOUT_LEN: 16
+  CUTOUT_N: 1
+  GB_K: 21
+  GB_P: 0.5
+  GN_MEAN: 0.0
+  GN_STD: 0.15
+  INTERPOLATION: bicubic
+  NO_TRANSFORM: False
+  PIXEL_MEAN: [0.48145466, 0.4578275, 0.40821073]
+  PIXEL_STD: [0.26862954, 0.26130258, 0.27577711]
+  RANDAUGMENT_M: 10
+  RANDAUGMENT_N: 2
+  RGS_P: 0.2
+  RRCROP_SCALE: (0.08, 1.0)
+  SIZE: (224, 224)
+  TRANSFORMS: ('random_resized_crop', 'random_flip', 'normalize')
+MODEL:
+  BACKBONE:
+    NAME: ViT-B/16
+    PRETRAINED: True
+  HEAD:
+    ACTIVATION: relu
+    BN: True
+    DROPOUT: 0.0
+    HIDDEN_LAYERS: ()
+    NAME: 
+  INIT_WEIGHTS: 
+OPTIM:
+  ADAM_BETA1: 0.9
+  ADAM_BETA2: 0.999
+  BASE_LR_MULT: 0.1
+  GAMMA: 0.1
+  LR: 0.002
+  LR_SCHEDULER: cosine
+  MAX_EPOCH: 100
+  MOMENTUM: 0.9
+  NAME: sgd
+  NEW_LAYERS: ()
+  RMSPROP_ALPHA: 0.99
+  SGD_DAMPNING: 0
+  SGD_NESTEROV: False
+  STAGED_LR: False
+  STEPSIZE: (-1,)
+  WARMUP_CONS_LR: 1e-05
+  WARMUP_EPOCH: 1
+  WARMUP_MIN_LR: 1e-05
+  WARMUP_RECOUNT: True
+  WARMUP_TYPE: constant
+  WEIGHT_DECAY: 0.0005
+OUTPUT_DIR: ./output
+RESUME: 
+SEED: 2
+TEST:
+  COMPUTE_CMAT: False
+  EVALUATOR: Classification
+  FINAL_MODEL: last_step
+  NO_TEST: False
+  PER_CLASS_RESULT: False
+  SPLIT: test
+TRAIN:
+  CHECKPOINT_FREQ: 0
+  COUNT_ITER: train_x
+  PRINT_FREQ: 20
+TRAINER:
+  ATPROMPT:
+    ATT1_TEXT: none
+    ATT2_TEXT: none
+    ATT3_TEXT: none
+    ATT_NUM: 0
+    N_ATT1: 4
+    N_ATT2: 4
+    N_ATT3: 4
+    USE_ATPROMPT: False
+  CDAC:
+    CLASS_LR_MULTI: 10
+    P_THRESH: 0.95
+    RAMPUP_COEF: 30
+    RAMPUP_ITRS: 1000
+    STRONG_TRANSFORMS: ()
+    TOPK_MATCH: 5
+  COCOOP:
+    CTX_INIT: 
+    N_CTX: 16
+    PREC: fp16
+  COOP:
+    CLASS_TOKEN_POSITION: end
+    CSC: False
+    CTX_INIT: False
+    N_CTX: 2
+    PREC: fp16
+    W: 2.0
+  CROSSGRAD:
+    ALPHA_D: 0.5
+    ALPHA_F: 0.5
+    EPS_D: 1.0
+    EPS_F: 1.0
+  DAEL:
+    CONF_THRE: 0.95
+    STRONG_TRANSFORMS: ()
+    WEIGHT_U: 0.5
+  DAELDG:
+    CONF_THRE: 0.95
+    STRONG_TRANSFORMS: ()
+    WEIGHT_U: 0.5
+  DDAIG:
+    ALPHA: 0.5
+    CLAMP: False
+    CLAMP_MAX: 1.0
+    CLAMP_MIN: -1.0
+    G_ARCH: 
+    LMDA: 0.3
+    WARMUP: 0
+  DOMAINMIX:
+    ALPHA: 1.0
+    BETA: 1.0
+    TYPE: crossdomain
+  ENTMIN:
+    LMDA: 0.001
+  FILM:
+    LINEAR_PROBE: True
+  FIXMATCH:
+    CONF_THRE: 0.95
+    STRONG_TRANSFORMS: ()
+    WEIGHT_U: 1.0
+  IVLP:
+    CTX_INIT: a photo of a
+    IMG_WEIGHT: 0.5
+    N_CTX_TEXT: 2
+    N_CTX_VISION: 2
+    PREC: fp16
+    PROMPT_DEPTH_TEXT: 9
+    PROMPT_DEPTH_VISION: 9
+  LINEAR_PROBE:
+    TEST_TIME_FUSION: True
+    TYPE: linear
+    WEIGHT: 0.7
+  M3SDA:
+    LMDA: 0.5
+    N_STEP_F: 4
+  MAPLE:
+    CTX_INIT: a photo of a
+    N_CTX: 2
+    PREC: fp16
+    PROMPT_DEPTH: 9
+  MCD:
+    N_STEP_F: 4
+  MEANTEACHER:
+    EMA_ALPHA: 0.999
+    RAMPUP: 5
+    WEIGHT_U: 1.0
+  METAPROTO:
+    EPISODES_PER_EPOCH: 100
+    K_SHOT: 1
+    N_PROTO: 20
+    N_QUERY: 3
+    N_WAY: 5
+    PROTO_AGG_METHOD: mean
+    PROTO_WEIGHT: 1.0
+    REG_LAMBDA: 0.01
+    TASK_AUG: True
+    USE_EPISODIC: False
+    USE_PROTOTYPE: True
+  MIXMATCH:
+    MIXUP_BETA: 0.75
+    RAMPUP: 20000
+    TEMP: 2.0
+    WEIGHT_U: 100.0
+  MME:
+    LMDA: 0.1
+  MP_RE:
+    ASPECT_DIV_TYPE: abs_cos
+    ASPECT_DIV_WEIGHT: 0.0
+    GATE_LR_RATIO: 1.0
+    GATE_TEMPERATURE: 0.5
+    INFONCE_TEMP: 0.2
+    INFONCE_WEIGHT: 0.1
+    MPRE_LR_RATIO: 0.5
+    MPRE_WEIGHT_DECAY: 0.0005
+    N_ASPECTS: 4
+    N_PROTO: 20
+    SINGLE_Q: False
+    TEMPLATE_DIR: templates_deepseek
+    USE_PROTOTYPE: True
+    USE_VISUAL: True
+  NAME: CoOp_MP_RE
+  NAMES_TO_UPDATE: ['prompt_learner', 'linear_probe', 'film']
+  SE:
+    CONF_THRE: 0.95
+    EMA_ALPHA: 0.999
+    RAMPUP: 300
+USE_CUDA: True
+VERBOSE: True
+VERSION: 1
+Loading trainer: CoOp_MP_RE
+Loading dataset: StanfordCars
+Reading split from /home/lxr/Desktop/LVLM/DATA/stanford_cars/split_zhou_StanfordCars.json
+Loading preprocessed few-shot data from /home/lxr/Desktop/LVLM/DATA/stanford_cars/split_fewshot/shot_16-seed_2.pkl
+Building transform_train
++ random resized crop (size=(224, 224), scale=(0.08, 1.0))
++ random flip
++ to torch tensor of range [0, 1]
++ normalization (mean=[0.48145466, 0.4578275, 0.40821073], std=[0.26862954, 0.26130258, 0.27577711])
+Building transform_test
++ resize the smaller edge to 224
++ 224x224 center crop
++ to torch tensor of range [0, 1]
++ normalization (mean=[0.48145466, 0.4578275, 0.40821073], std=[0.26862954, 0.26130258, 0.27577711])
+---------  ------------
+Dataset    StanfordCars
+# classes  196
+# train_x  3,136
+# val      784
+# test     8,041
+---------  ------------
+Loading CLIP (backbone: ViT-B/16)
+build model vit is True
+Building MP-RE CLIP
+build model vit is True
+Multiple GPUs detected (n_gpus=2), use all of them!
+Loading evaluator: Classification
+Found checkpoint at ./output (will resume training)
+Loading checkpoint from "./output/prompt_learner/model.pth.tar-100"
+Loaded model weights
+Loaded optimizer
+Loaded scheduler
+Previous epoch: 100
+Finish training
+Deploy the last-epoch model
+Evaluate on the *test* set
+  0%|          | 0/81 [00:00<?, ?it/s]  1%|          | 1/81 [00:03<04:49,  3.61s/it]  2%|▏         | 2/81 [00:03<02:04,  1.57s/it]  4%|▎         | 3/81 [00:03<01:11,  1.09it/s]  5%|▍         | 4/81 [00:04<00:47,  1.63it/s]  6%|▌         | 5/81 [00:04<00:33,  2.24it/s]  7%|▋         | 6/81 [00:04<00:25,  2.91it/s]  9%|▊         | 7/81 [00:04<00:20,  3.62it/s] 10%|▉         | 8/81 [00:04<00:17,  4.22it/s] 11%|█         | 9/81 [00:04<00:14,  4.81it/s] 12%|█▏        | 10/81 [00:04<00:13,  5.39it/s] 14%|█▎        | 11/81 [00:05<00:11,  5.90it/s] 15%|█▍        | 12/81 [00:05<00:11,  6.06it/s] 16%|█▌        | 13/81 [00:05<00:10,  6.41it/s] 17%|█▋        | 14/81 [00:05<00:10,  6.34it/s] 19%|█▊        | 15/81 [00:05<00:09,  6.60it/s] 20%|█▉        | 16/81 [00:05<00:09,  6.82it/s] 21%|██        | 17/81 [00:05<00:09,  6.84it/s] 22%|██▏       | 18/81 [00:06<00:09,  6.99it/s] 23%|██▎       | 19/81 [00:06<00:08,  6.96it/s] 25%|██▍       | 20/81 [00:06<00:09,  6.70it/s] 26%|██▌       | 21/81 [00:06<00:08,  6.73it/s] 27%|██▋       | 22/81 [00:06<00:08,  6.60it/s] 28%|██▊       | 23/81 [00:06<00:08,  6.48it/s] 30%|██▉       | 24/81 [00:06<00:08,  6.76it/s] 31%|███       | 25/81 [00:07<00:08,  6.84it/s] 32%|███▏      | 26/81 [00:07<00:08,  6.70it/s] 33%|███▎      | 27/81 [00:07<00:08,  6.56it/s] 35%|███▍      | 28/81 [00:07<00:07,  6.68it/s] 36%|███▌      | 29/81 [00:07<00:07,  6.71it/s] 37%|███▋      | 30/81 [00:07<00:07,  6.92it/s] 38%|███▊      | 31/81 [00:07<00:07,  6.81it/s] 40%|███▉      | 32/81 [00:08<00:07,  6.84it/s] 41%|████      | 33/81 [00:08<00:07,  6.75it/s] 42%|████▏     | 34/81 [00:08<00:07,  6.70it/s] 43%|████▎     | 35/81 [00:08<00:06,  6.85it/s] 44%|████▍     | 36/81 [00:08<00:06,  6.91it/s] 46%|████▌     | 37/81 [00:08<00:06,  6.93it/s] 47%|████▋     | 38/81 [00:09<00:06,  6.69it/s] 48%|████▊     | 39/81 [00:09<00:06,  6.68it/s] 49%|████▉     | 40/81 [00:09<00:06,  6.72it/s] 51%|█████     | 41/81 [00:09<00:05,  6.69it/s] 52%|█████▏    | 42/81 [00:09<00:05,  6.72it/s] 53%|█████▎    | 43/81 [00:09<00:05,  6.85it/s] 54%|█████▍    | 44/81 [00:09<00:05,  6.53it/s] 56%|█████▌    | 45/81 [00:10<00:05,  6.66it/s] 57%|█████▋    | 46/81 [00:10<00:05,  6.45it/s] 58%|█████▊    | 47/81 [00:10<00:05,  6.56it/s] 59%|█████▉    | 48/81 [00:10<00:04,  6.66it/s] 60%|██████    | 49/81 [00:10<00:04,  6.66it/s] 62%|██████▏   | 50/81 [00:10<00:04,  6.67it/s] 63%|██████▎   | 51/81 [00:10<00:04,  6.71it/s] 64%|██████▍   | 52/81 [00:11<00:04,  6.81it/s] 65%|██████▌   | 53/81 [00:11<00:04,  6.87it/s] 67%|██████▋   | 54/81 [00:11<00:03,  6.97it/s] 68%|██████▊   | 55/81 [00:11<00:03,  7.10it/s] 69%|██████▉   | 56/81 [00:11<00:03,  7.22it/s] 70%|███████   | 57/81 [00:11<00:03,  7.20it/s] 72%|███████▏  | 58/81 [00:11<00:03,  7.14it/s] 73%|███████▎  | 59/81 [00:12<00:03,  7.21it/s] 74%|███████▍  | 60/81 [00:12<00:03,  6.76it/s] 75%|███████▌  | 61/81 [00:12<00:03,  6.52it/s] 77%|███████▋  | 62/81 [00:12<00:02,  6.73it/s] 78%|███████▊  | 63/81 [00:12<00:02,  6.86it/s] 79%|███████▉  | 64/81 [00:12<00:02,  6.87it/s] 80%|████████  | 65/81 [00:13<00:02,  6.63it/s] 81%|████████▏ | 66/81 [00:13<00:02,  6.48it/s] 83%|████████▎ | 67/81 [00:13<00:02,  6.76it/s] 84%|████████▍ | 68/81 [00:13<00:01,  6.66it/s] 85%|████████▌ | 69/81 [00:13<00:01,  6.74it/s] 86%|████████▋ | 70/81 [00:13<00:01,  6.78it/s] 88%|████████▊ | 71/81 [00:13<00:01,  6.83it/s] 89%|████████▉ | 72/81 [00:14<00:01,  6.86it/s] 90%|█████████ | 73/81 [00:14<00:01,  6.88it/s] 91%|█████████▏| 74/81 [00:14<00:01,  6.91it/s] 93%|█████████▎| 75/81 [00:14<00:00,  6.92it/s] 94%|█████████▍| 76/81 [00:14<00:00,  6.93it/s] 95%|█████████▌| 77/81 [00:14<00:00,  6.94it/s] 96%|█████████▋| 78/81 [00:14<00:00,  6.94it/s] 98%|█████████▊| 79/81 [00:15<00:00,  6.94it/s] 99%|█████████▉| 80/81 [00:15<00:00,  6.95it/s]100%|██████████| 81/81 [00:15<00:00,  7.20it/s]100%|██████████| 81/81 [00:15<00:00,  5.24it/s]
+=> result
+* total: 8,041
+* correct: 6,451
+* accuracy: 80.226%
+* error: 19.77%
+* macro_f1: 80.20%
+Elapsed: 0:00:15

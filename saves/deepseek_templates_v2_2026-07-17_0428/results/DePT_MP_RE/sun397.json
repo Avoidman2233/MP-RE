@@ -1,0 +1,27 @@
+{
+  "method": "DePT_MP_RE",
+  "dataset": "sun397",
+  "seeds": [
+    {
+      "seed": 1,
+      "base_acc": 81.156,
+      "novel_acc": 77.444,
+      "hm": 79.25656070617906
+    },
+    {
+      "seed": 2,
+      "base_acc": 81.246,
+      "novel_acc": 76.96,
+      "hm": 79.04494342818856
+    },
+    {
+      "seed": 3,
+      "base_acc": 81.729,
+      "novel_acc": 77.475,
+      "hm": 79.54516563654178
+    }
+  ],
+  "best_seed": 3,
+  "best_hm": 79.55,
+  "avg_hm": 79.28
+}

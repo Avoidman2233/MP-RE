@@ -47,17 +47,13 @@ MP-RE/
 │   ├── enhancement/               # MP-RE增强模块
 │   │   ├── module.py              # MPREModule核心 (Module F)
 │   │   └── losses.py              # InfoNCE + Diversity loss (Module E)
-│   ├── methods/                   # 方法实现 (Module G)
-│   │   ├── coop/                  # CoOp + MP-RE
-│   │   ├── cocoop/                # CoCoOp + MP-RE
-│   │   ├── dept/                  # DePT + MP-RE
-│   │   ├── maple/                 # MaPLe + MP-RE
-│   │   └── promptsrc/             # PromptSRC + MP-RE
 │   └── engine/
 │       └── logger.py              # 结构化日志
-├── trainers/                      # Dassl兼容trainer（过渡期）
+├── trainers/                      # Dassl兼容trainer
+├── scripts/                       # 描述生成与评估工具
 ├── configs/                       # 配置文件
-├── templates/                     # GPT描述JSON
+├── templates/                     # 原始GPT描述JSON
+├── templates_deepseek/            # DeepSeek V4 Pro描述 (+1.22 HM)
 ├── tests/                         # 黑盒测试
 ├── clip/                          # CLIP模型代码
 └── Dassl.pytorch/                 # Dassl框架
@@ -86,19 +82,19 @@ python tests/test_mpre_module.py         # 需要GPU
 | `DePT_MP_RE` | DePT + MP-RE | ✅ |
 | `MaPLe` | Multi-modal Prompt Learning | — |
 | `MaPLe_MP_RE` | MaPLe + MP-RE | ✅ |
-| `PromptSRC` | PromptSRC | — |
-| `PromptSRC_MP_RE` | PromptSRC + MP-RE | ✅ |
 
 ## MP-RE 配置参数
 
 ```python
-TRAINER.MP_RE.USE_PROTOTYPE = True      # 启用原型增强
+TRAINER.MP_RE.USE_PROTOTYPE = True       # 启用原型增强
 TRAINER.MP_RE.USE_VISUAL = True          # InfoNCE视觉对齐
-TRAINER.MP_RE.USE_ASPECT = True          # 多方面分解
 TRAINER.MP_RE.N_PROTO = 20               # 每类最大描述数
 TRAINER.MP_RE.N_ASPECTS = 4              # Aspect查询数
 TRAINER.MP_RE.INFONCE_WEIGHT = 0.1       # InfoNCE损失权重
-TRAINER.MP_RE.ASPECT_DIV_WEIGHT = 0.05   # 多样性损失权重
-TRAINER.MP_RE.DIV_TYPE = "abs_cos"       # 多样性公式
+TRAINER.MP_RE.INFONCE_TEMP = 0.2         # InfoNCE温度
+TRAINER.MP_RE.ASPECT_DIV_WEIGHT = 0.0    # 多样性损失权重 (0=禁用)
+TRAINER.MP_RE.ASPECT_DIV_TYPE = "abs_cos"  # 多样性公式
+TRAINER.MP_RE.GATE_TEMPERATURE = 0.5     # 门控温度
+TRAINER.MP_RE.TEMPLATE_DIR = "templates"  # 描述模板目录
 TRAINER.MP_RE.SINGLE_Q = False           # 单查询消融
 ```

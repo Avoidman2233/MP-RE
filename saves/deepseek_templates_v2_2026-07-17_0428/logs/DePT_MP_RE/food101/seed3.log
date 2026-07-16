@@ -1,0 +1,296 @@
+Setting fixed seed: 3
+***************
+** Arguments **
+***************
+backbone: 
+config_file: configs/trainers/DePT/vit_b16_ep10_bs4_lr35.yaml
+dataset_config_file: configs/datasets/food101.yaml
+eval_only: False
+head: 
+load_epoch: None
+model_dir: 
+no_train: False
+opts: ['TRAINER.COOP.N_CTX', '4', 'DATASET.NUM_SHOTS', '16', 'DATASET.SUBSAMPLE_CLASSES', 'base', 'OPTIM.MAX_EPOCH', '10', 'TRAINER.LINEAR_PROBE.WEIGHT', '0.7', 'TRAINER.MP_RE.USE_PROTOTYPE', 'True', 'TRAINER.MP_RE.N_ASPECTS', '4', 'TRAINER.MP_RE.N_PROTO', '20', 'TRAINER.MP_RE.TEMPLATE_DIR', 'templates_deepseek']
+output_dir: output/food101/DePT_MP_RE/vit_b16_ep10_bs4_lr35_16shots/nctx4_cscFalse_ctpend/CTX_4_epo_10/seed3
+resume: 
+root: /home/lxr/Desktop/LVLM/DATA
+seed: 3
+source_domains: None
+target_domains: None
+trainer: DePT_MP_RE
+transforms: None
+************
+** Config **
+************
+DATALOADER:
+  K_TRANSFORMS: 1
+  NUM_WORKERS: 8
+  RETURN_IMG0: False
+  TEST:
+    BATCH_SIZE: 100
+    SAMPLER: SequentialSampler
+  TRAIN_U:
+    BATCH_SIZE: 32
+    N_DOMAIN: 0
+    N_INS: 16
+    SAME_AS_X: True
+    SAMPLER: RandomSampler
+  TRAIN_X:
+    BATCH_SIZE: 4
+    N_DOMAIN: 0
+    N_INS: 16
+    SAMPLER: RandomSampler
+DATASET:
+  ALL_AS_UNLABELED: False
+  CIFAR_C_LEVEL: 1
+  CIFAR_C_TYPE: 
+  NAME: Food101
+  NUM_LABELED: -1
+  NUM_SHOTS: 16
+  ROOT: /home/lxr/Desktop/LVLM/DATA
+  SOURCE_DOMAINS: ()
+  STL10_FOLD: -1
+  SUBSAMPLE_CLASSES: base
+  TARGET_DOMAINS: ()
+  VAL_PERCENT: 0.1
+INPUT:
+  COLORJITTER_B: 0.4
+  COLORJITTER_C: 0.4
+  COLORJITTER_H: 0.1
+  COLORJITTER_S: 0.4
+  CROP_PADDING: 4
+  CUTOUT_LEN: 16
+  CUTOUT_N: 1
+  GB_K: 21
+  GB_P: 0.5
+  GN_MEAN: 0.0
+  GN_STD: 0.15
+  INTERPOLATION: bicubic
+  NO_TRANSFORM: False
+  PIXEL_MEAN: [0.48145466, 0.4578275, 0.40821073]
+  PIXEL_STD: [0.26862954, 0.26130258, 0.27577711]
+  RANDAUGMENT_M: 10
+  RANDAUGMENT_N: 2
+  RGS_P: 0.2
+  RRCROP_SCALE: (0.08, 1.0)
+  SIZE: (224, 224)
+  TRANSFORMS: ('random_resized_crop', 'random_flip', 'normalize')
+MODEL:
+  BACKBONE:
+    NAME: ViT-B/16
+    PRETRAINED: True
+  HEAD:
+    ACTIVATION: relu
+    BN: True
+    DROPOUT: 0.0
+    HIDDEN_LAYERS: ()
+    NAME: 
+  INIT_WEIGHTS: 
+OPTIM:
+  ADAM_BETA1: 0.9
+  ADAM_BETA2: 0.999
+  BASE_LR_MULT: 0.1
+  GAMMA: 0.1
+  LR: 0.0035
+  LR_SCHEDULER: cosine
+  MAX_EPOCH: 10
+  MOMENTUM: 0.9
+  NAME: sgd
+  NEW_LAYERS: ()
+  RMSPROP_ALPHA: 0.99
+  SGD_DAMPNING: 0
+  SGD_NESTEROV: False
+  STAGED_LR: False
+  STEPSIZE: (-1,)
+  WARMUP_CONS_LR: 1e-05
+  WARMUP_EPOCH: 1
+  WARMUP_MIN_LR: 1e-05
+  WARMUP_RECOUNT: True
+  WARMUP_TYPE: constant
+  WEIGHT_DECAY: 0.0005
+OUTPUT_DIR: output/food101/DePT_MP_RE/vit_b16_ep10_bs4_lr35_16shots/nctx4_cscFalse_ctpend/CTX_4_epo_10/seed3
+RESUME: 
+SEED: 3
+TEST:
+  COMPUTE_CMAT: False
+  EVALUATOR: Classification
+  FINAL_MODEL: last_step
+  NO_TEST: False
+  PER_CLASS_RESULT: False
+  SPLIT: test
+TRAIN:
+  CHECKPOINT_FREQ: 0
+  COUNT_ITER: train_x
+  PRINT_FREQ: 20
+TRAINER:
+  ATPROMPT:
+    ATT1_TEXT: none
+    ATT2_TEXT: none
+    ATT3_TEXT: none
+    ATT_NUM: 0
+    N_ATT1: 4
+    N_ATT2: 4
+    N_ATT3: 4
+    USE_ATPROMPT: False
+  CDAC:
+    CLASS_LR_MULTI: 10
+    P_THRESH: 0.95
+    RAMPUP_COEF: 30
+    RAMPUP_ITRS: 1000
+    STRONG_TRANSFORMS: ()
+    TOPK_MATCH: 5
+  COCOOP:
+    CTX_INIT: 
+    N_CTX: 16
+    PREC: fp16
+  COOP:
+    CLASS_TOKEN_POSITION: end
+    CSC: False
+    CTX_INIT: False
+    N_CTX: 4
+    PREC: fp16
+    W: 2.0
+  CROSSGRAD:
+    ALPHA_D: 0.5
+    ALPHA_F: 0.5
+    EPS_D: 1.0
+    EPS_F: 1.0
+  DAEL:
+    CONF_THRE: 0.95
+    STRONG_TRANSFORMS: ()
+    WEIGHT_U: 0.5
+  DAELDG:
+    CONF_THRE: 0.95
+    STRONG_TRANSFORMS: ()
+    WEIGHT_U: 0.5
+  DDAIG:
+    ALPHA: 0.5
+    CLAMP: False
+    CLAMP_MAX: 1.0
+    CLAMP_MIN: -1.0
+    G_ARCH: 
+    LMDA: 0.3
+    WARMUP: 0
+  DOMAINMIX:
+    ALPHA: 1.0
+    BETA: 1.0
+    TYPE: crossdomain
+  ENTMIN:
+    LMDA: 0.001
+  FILM:
+    LINEAR_PROBE: True
+  FIXMATCH:
+    CONF_THRE: 0.95
+    STRONG_TRANSFORMS: ()
+    WEIGHT_U: 1.0
+  IVLP:
+    CTX_INIT: a photo of a
+    IMG_WEIGHT: 0.5
+    N_CTX_TEXT: 2
+    N_CTX_VISION: 2
+    PREC: fp16
+    PROMPT_DEPTH_TEXT: 9
+    PROMPT_DEPTH_VISION: 9
+  LINEAR_PROBE:
+    TEST_TIME_FUSION: True
+    TYPE: linear
+    WEIGHT: 0.7
+  M3SDA:
+    LMDA: 0.5
+    N_STEP_F: 4
+  MAPLE:
+    CTX_INIT: a photo of a
+    N_CTX: 2
+    PREC: fp16
+    PROMPT_DEPTH: 9
+  MCD:
+    N_STEP_F: 4
+  MEANTEACHER:
+    EMA_ALPHA: 0.999
+    RAMPUP: 5
+    WEIGHT_U: 1.0
+  METAPROTO:
+    EPISODES_PER_EPOCH: 100
+    K_SHOT: 1
+    N_PROTO: 20
+    N_QUERY: 3
+    N_WAY: 5
+    PROTO_AGG_METHOD: mean
+    PROTO_WEIGHT: 1.0
+    REG_LAMBDA: 0.01
+    TASK_AUG: True
+    USE_EPISODIC: False
+    USE_PROTOTYPE: True
+  MIXMATCH:
+    MIXUP_BETA: 0.75
+    RAMPUP: 20000
+    TEMP: 2.0
+    WEIGHT_U: 100.0
+  MME:
+    LMDA: 0.1
+  MP_RE:
+    ASPECT_DIV_TYPE: abs_cos
+    ASPECT_DIV_WEIGHT: 0.0
+    GATE_LR_RATIO: 1.0
+    GATE_TEMPERATURE: 0.5
+    INFONCE_TEMP: 0.2
+    INFONCE_WEIGHT: 0.1
+    MPRE_LR_RATIO: 0.5
+    MPRE_WEIGHT_DECAY: 0.0005
+    N_ASPECTS: 4
+    N_PROTO: 20
+    SINGLE_Q: False
+    TEMPLATE_DIR: templates_deepseek
+    USE_PROTOTYPE: True
+    USE_VISUAL: True
+  NAME: DePT_MP_RE
+  NAMES_TO_UPDATE: ['prompt_learner', 'linear_probe', 'film']
+  SE:
+    CONF_THRE: 0.95
+    EMA_ALPHA: 0.999
+    RAMPUP: 300
+USE_CUDA: True
+VERBOSE: True
+VERSION: 1
+Loading trainer: DePT_MP_RE
+Loading dataset: Food101
+Reading split from /home/lxr/Desktop/LVLM/DATA/food-101/split_zhou_Food101.json
+Loading preprocessed few-shot data from /home/lxr/Desktop/LVLM/DATA/food-101/split_fewshot/shot_16-seed_3.pkl
+SUBSAMPLE BASE CLASSES!
+Building transform_train
++ random resized crop (size=(224, 224), scale=(0.08, 1.0))
++ random flip
++ to torch tensor of range [0, 1]
++ normalization (mean=[0.48145466, 0.4578275, 0.40821073], std=[0.26862954, 0.26130258, 0.27577711])
+Building transform_test
++ resize the smaller edge to 224
++ 224x224 center crop
++ to torch tensor of range [0, 1]
++ normalization (mean=[0.48145466, 0.4578275, 0.40821073], std=[0.26862954, 0.26130258, 0.27577711])
+---------  -------
+Dataset    Food101
+# classes  51
+# train_x  816
+# val      204
+# test     15,300
+---------  -------
+build model vit is True
+build model vit is True
+Loading evaluator: Classification
+Found checkpoint at output/food101/DePT_MP_RE/vit_b16_ep10_bs4_lr35_16shots/nctx4_cscFalse_ctpend/CTX_4_epo_10/seed3 (will resume training)
+Loading checkpoint from "output/food101/DePT_MP_RE/vit_b16_ep10_bs4_lr35_16shots/nctx4_cscFalse_ctpend/CTX_4_epo_10/seed3/prompt_learner/model.pth.tar-10"
+Loaded model weights
+Loaded optimizer
+Loaded scheduler
+Previous epoch: 10
+Finish training
+Deploy the last-epoch model
+Evaluate on the *test* set
+  0%|          | 0/153 [00:00<?, ?it/s]  1%|          | 1/153 [00:02<06:42,  2.65s/it]  1%|▏         | 2/153 [00:02<02:55,  1.16s/it]  2%|▏         | 3/153 [00:02<01:43,  1.45it/s]  3%|▎         | 4/153 [00:03<01:09,  2.15it/s]  3%|▎         | 5/153 [00:03<00:50,  2.92it/s]  4%|▍         | 6/153 [00:03<00:40,  3.59it/s]  5%|▍         | 7/153 [00:03<00:33,  4.30it/s]  5%|▌         | 8/153 [00:03<00:29,  4.93it/s]  6%|▌         | 9/153 [00:03<00:26,  5.46it/s]  7%|▋         | 10/153 [00:03<00:24,  5.90it/s]  7%|▋         | 11/153 [00:03<00:22,  6.24it/s]  8%|▊         | 12/153 [00:04<00:21,  6.49it/s]  8%|▊         | 13/153 [00:04<00:20,  6.69it/s]  9%|▉         | 14/153 [00:04<00:20,  6.82it/s] 10%|▉         | 15/153 [00:04<00:19,  7.02it/s] 10%|█         | 16/153 [00:04<00:19,  7.18it/s] 11%|█         | 17/153 [00:04<00:18,  7.30it/s] 12%|█▏        | 18/153 [00:04<00:18,  7.39it/s] 12%|█▏        | 19/153 [00:05<00:18,  7.27it/s] 13%|█▎        | 20/153 [00:05<00:18,  7.39it/s] 14%|█▎        | 21/153 [00:05<00:17,  7.47it/s] 14%|█▍        | 22/153 [00:05<00:17,  7.49it/s] 15%|█▌        | 23/153 [00:05<00:17,  7.50it/s] 16%|█▌        | 24/153 [00:05<00:17,  7.48it/s] 16%|█▋        | 25/153 [00:05<00:17,  7.33it/s] 18%|█▊        | 27/153 [00:06<00:14,  8.96it/s] 18%|█▊        | 28/153 [00:06<00:13,  9.15it/s] 20%|█▉        | 30/153 [00:06<00:12,  9.97it/s] 21%|██        | 32/153 [00:06<00:11, 10.34it/s] 22%|██▏       | 34/153 [00:06<00:10, 11.36it/s] 24%|██▎       | 36/153 [00:06<00:09, 12.22it/s] 25%|██▍       | 38/153 [00:06<00:09, 12.16it/s] 26%|██▌       | 40/153 [00:07<00:09, 12.46it/s] 27%|██▋       | 42/153 [00:07<00:08, 12.60it/s] 29%|██▉       | 44/153 [00:07<00:08, 12.91it/s] 30%|███       | 46/153 [00:07<00:08, 12.78it/s] 31%|███▏      | 48/153 [00:07<00:08, 12.88it/s] 33%|███▎      | 50/153 [00:07<00:07, 13.03it/s] 34%|███▍      | 52/153 [00:08<00:07, 13.22it/s] 35%|███▌      | 54/153 [00:08<00:07, 12.68it/s] 37%|███▋      | 56/153 [00:08<00:07, 12.99it/s] 38%|███▊      | 58/153 [00:08<00:07, 13.19it/s] 39%|███▉      | 60/153 [00:08<00:06, 13.71it/s] 41%|████      | 62/153 [00:08<00:06, 13.62it/s] 42%|████▏     | 64/153 [00:08<00:06, 13.55it/s] 43%|████▎     | 66/153 [00:09<00:06, 12.78it/s] 44%|████▍     | 68/153 [00:09<00:06, 12.81it/s] 46%|████▌     | 70/153 [00:09<00:06, 13.02it/s] 47%|████▋     | 72/153 [00:09<00:06, 13.29it/s] 48%|████▊     | 74/153 [00:09<00:05, 13.61it/s] 50%|████▉     | 76/153 [00:09<00:05, 13.94it/s] 51%|█████     | 78/153 [00:09<00:05, 13.82it/s] 52%|█████▏    | 80/153 [00:10<00:05, 13.39it/s] 54%|█████▎    | 82/153 [00:10<00:05, 13.70it/s] 55%|█████▍    | 84/153 [00:10<00:05, 13.35it/s] 56%|█████▌    | 86/153 [00:10<00:05, 13.21it/s] 58%|█████▊    | 88/153 [00:10<00:05, 11.44it/s] 59%|█████▉    | 90/153 [00:10<00:05, 11.43it/s] 60%|██████    | 92/153 [00:11<00:05, 11.46it/s] 61%|██████▏   | 94/153 [00:11<00:05, 10.10it/s] 63%|██████▎   | 96/153 [00:11<00:05, 11.06it/s] 64%|██████▍   | 98/153 [00:11<00:05,  9.59it/s] 65%|██████▌   | 100/153 [00:12<00:06,  8.78it/s] 66%|██████▌   | 101/153 [00:12<00:06,  8.44it/s] 67%|██████▋   | 102/153 [00:12<00:06,  8.38it/s] 67%|██████▋   | 103/153 [00:12<00:06,  8.04it/s] 69%|██████▊   | 105/153 [00:12<00:05,  8.36it/s] 69%|██████▉   | 106/153 [00:12<00:05,  8.59it/s] 70%|██████▉   | 107/153 [00:12<00:05,  8.30it/s] 71%|███████   | 108/153 [00:13<00:05,  8.18it/s] 71%|███████   | 109/153 [00:13<00:05,  7.59it/s] 72%|███████▏  | 110/153 [00:13<00:05,  7.99it/s] 73%|███████▎  | 111/153 [00:13<00:05,  7.72it/s] 73%|███████▎  | 112/153 [00:13<00:05,  8.05it/s] 74%|███████▍  | 113/153 [00:13<00:05,  7.51it/s] 75%|███████▍  | 114/153 [00:13<00:04,  8.00it/s] 75%|███████▌  | 115/153 [00:14<00:05,  7.36it/s] 76%|███████▌  | 116/153 [00:14<00:04,  7.56it/s] 76%|███████▋  | 117/153 [00:14<00:04,  7.21it/s] 77%|███████▋  | 118/153 [00:14<00:04,  7.20it/s] 78%|███████▊  | 119/153 [00:14<00:04,  7.50it/s] 78%|███████▊  | 120/153 [00:14<00:04,  7.37it/s] 79%|███████▉  | 121/153 [00:14<00:04,  7.57it/s] 80%|███████▉  | 122/153 [00:14<00:04,  7.18it/s] 80%|████████  | 123/153 [00:15<00:04,  7.45it/s] 81%|████████  | 124/153 [00:15<00:03,  7.35it/s] 82%|████████▏ | 125/153 [00:15<00:03,  7.64it/s] 82%|████████▏ | 126/153 [00:15<00:03,  7.34it/s] 83%|████████▎ | 127/153 [00:15<00:03,  7.32it/s] 84%|████████▎ | 128/153 [00:15<00:03,  7.37it/s] 84%|████████▍ | 129/153 [00:15<00:03,  7.27it/s] 85%|████████▍ | 130/153 [00:16<00:03,  7.39it/s] 86%|████████▌ | 131/153 [00:16<00:03,  7.26it/s] 87%|████████▋ | 133/153 [00:16<00:02,  7.79it/s] 88%|████████▊ | 134/153 [00:16<00:02,  7.81it/s] 88%|████████▊ | 135/153 [00:16<00:02,  7.97it/s] 89%|████████▉ | 136/153 [00:16<00:02,  7.49it/s] 90%|████████▉ | 137/153 [00:16<00:02,  7.78it/s] 90%|█████████ | 138/153 [00:17<00:02,  7.31it/s] 91%|█████████ | 139/153 [00:17<00:01,  7.54it/s] 92%|█████████▏| 140/153 [00:17<00:01,  7.35it/s] 92%|█████████▏| 141/153 [00:17<00:01,  7.40it/s] 93%|█████████▎| 142/153 [00:17<00:01,  7.31it/s] 93%|█████████▎| 143/153 [00:17<00:01,  7.24it/s] 94%|█████████▍| 144/153 [00:17<00:01,  7.33it/s] 95%|█████████▍| 145/153 [00:18<00:01,  7.24it/s] 95%|█████████▌| 146/153 [00:18<00:00,  7.21it/s] 96%|█████████▌| 147/153 [00:18<00:00,  6.89it/s] 97%|█████████▋| 148/153 [00:18<00:00,  6.74it/s] 97%|█████████▋| 149/153 [00:18<00:00,  6.56it/s] 98%|█████████▊| 150/153 [00:18<00:00,  6.57it/s] 99%|█████████▊| 151/153 [00:18<00:00,  6.54it/s] 99%|█████████▉| 152/153 [00:19<00:00,  6.88it/s]100%|██████████| 153/153 [00:19<00:00,  6.88it/s]100%|██████████| 153/153 [00:19<00:00,  7.90it/s]
+=> result
+* total: 15,300
+* correct: 13,839
+* accuracy: 90.451%
+* error: 9.55%
+* macro_f1: 90.44%
+Elapsed: 0:00:19

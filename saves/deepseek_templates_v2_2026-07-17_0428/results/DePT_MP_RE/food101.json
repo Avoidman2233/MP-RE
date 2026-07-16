@@ -1,0 +1,27 @@
+{
+  "method": "DePT_MP_RE",
+  "dataset": "food101",
+  "seeds": [
+    {
+      "seed": 1,
+      "base_acc": 90.693,
+      "novel_acc": 90.787,
+      "hm": 90.73997565571963
+    },
+    {
+      "seed": 2,
+      "base_acc": 90.654,
+      "novel_acc": 90.753,
+      "hm": 90.7034729861582
+    },
+    {
+      "seed": 3,
+      "base_acc": 90.477,
+      "novel_acc": 90.813,
+      "hm": 90.64468863147444
+    }
+  ],
+  "best_seed": 1,
+  "best_hm": 90.74,
+  "avg_hm": 90.7
+}

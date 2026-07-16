@@ -1,0 +1,27 @@
+{
+  "method": "CoOp_MP_RE",
+  "dataset": "caltech101",
+  "seeds": [
+    {
+      "seed": 1,
+      "base_acc": 97.805,
+      "novel_acc": 91.266,
+      "hm": 94.42242469760036
+    },
+    {
+      "seed": 2,
+      "base_acc": 98.451,
+      "novel_acc": 88.755,
+      "hm": 93.35190650940673
+    },
+    {
+      "seed": 3,
+      "base_acc": 97.999,
+      "novel_acc": 92.904,
+      "hm": 95.38350990817327
+    }
+  ],
+  "best_seed": 3,
+  "best_hm": 95.38,
+  "avg_hm": 94.39
+}
