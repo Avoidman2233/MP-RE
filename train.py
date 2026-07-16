@@ -177,6 +177,7 @@ def extend_cfg(cfg):
     cfg.TRAINER.MP_RE.INFONCE_TEMP = 0.2     # higher temp → softer InfoNCE → less overfitting
     cfg.TRAINER.MP_RE.MPRE_LR_RATIO = 0.5    # mpre LR = base_LR * 0.5
     cfg.TRAINER.MP_RE.GATE_TEMPERATURE = 0.5  # gate = sigmoid(proto_gate / temp)
+    cfg.TRAINER.MP_RE.TEMPLATE_DIR = "templates"  # override to "templates_deepseek" for DeepSeek descs
     cfg.TRAINER.MP_RE.SINGLE_Q = False        # True: use singleQ prompts only
 
     # Config for independent Vision Language prompting (independent-vlp)

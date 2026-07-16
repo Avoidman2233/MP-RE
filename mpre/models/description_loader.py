@@ -51,7 +51,10 @@ def load_gpt_descriptions(cfg, classnames, clip_model, ctx_dim, dtype):
     if getattr(mp, 'SINGLE_Q', False):
         tf = tf.replace("_full", "_singleQ")
 
-    with open(f"templates/{tf}", "r") as f:
+    # Support custom template directory (e.g., output/templates_deepseek)
+    template_dir = getattr(mp, 'TEMPLATE_DIR', 'templates')
+
+    with open(f"{template_dir}/{tf}", "r") as f:
         gpt_dict = json.load(f)
 
     classnames_fmt = [name.replace("_", " ") for name in classnames]

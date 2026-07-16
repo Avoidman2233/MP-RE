@@ -109,6 +109,9 @@ class BaseMP_RETrainer:
         """
         # Resolve dotted path (handles DataParallel)
         mpre = model
+        # Unwrap DataParallel if present
+        if hasattr(mpre, 'module'):
+            mpre = mpre.module
         for part in mpre_attr.split('.'):
             mpre = getattr(mpre, part)
         return mpre.compute_extra_losses(img_feat, label)

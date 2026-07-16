@@ -51,7 +51,8 @@ MAPLE_EPO   = {"caltech101":10,"oxford_pets":10,"stanford_cars":5,"oxford_flower
 def mp_re_opts():
     return ("TRAINER.MP_RE.USE_PROTOTYPE True "
             "TRAINER.MP_RE.N_ASPECTS 4 "
-            "TRAINER.MP_RE.N_PROTO 20")
+            "TRAINER.MP_RE.N_PROTO 20 "
+            "TRAINER.MP_RE.TEMPLATE_DIR templates_deepseek")
 
 def parse_acc(p):
     if not os.path.exists(p): return None
