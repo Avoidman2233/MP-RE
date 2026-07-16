@@ -25,7 +25,8 @@ PROJ = "/home/lxr/Desktop/LVLM/MP-RE"
 PY   = "/home/lxr/miniconda3/envs/atprompt/bin/python"
 
 DS_LIST = ["caltech101","oxford_pets","stanford_cars","oxford_flowers","food101",
-           "fgvc_aircraft","sun397","dtd","eurosat","ucf101"]
+           "fgvc_aircraft","dtd","eurosat","ucf101"]
+DS_LIST_LAST = ["sun397"]  # Processed separately after all other datasets complete
 
 S = {"caltech101":"Caltech","oxford_pets":"Pets","stanford_cars":"Cars",
      "oxford_flowers":"Flowers","food101":"Food","fgvc_aircraft":"Air",
@@ -214,7 +215,11 @@ def _make_remote_fn(gpu_resource: str):
             return {**t, "base_acc":None,"novel_acc":None,"hm":None,
                     "status":"fail","error":f"train exception: {str(e)[:180]}"}
 
-        base_acc = parse_acc(os.path.join(PROJ, train_dir, "log.txt"))
+        # Parse training accuracy from run.log (always available, captures full stdout).
+        # fallback to log.txt for legacy task compatibility.
+        base_acc = parse_acc(os.path.join(PROJ, train_dir, "run.log"))
+        if base_acc is None:
+            base_acc = parse_acc(os.path.join(PROJ, train_dir, "log.txt"))
         if base_acc is None:
             return {**t, "base_acc":None,"novel_acc":None,"hm":None,
                     "status":"fail","error":"train acc parse failed"}
@@ -249,7 +254,9 @@ def _make_remote_fn(gpu_resource: str):
             return {**t, "base_acc":base_acc,"novel_acc":None,"hm":None,
                     "status":"fail","error":f"eval exception: {str(e)[:180]}"}
 
-        novel_acc = parse_acc(os.path.join(PROJ, eval_dir, "log.txt"))
+        novel_acc = parse_acc(os.path.join(PROJ, eval_dir, "test_run.log"))
+        if novel_acc is None:
+            novel_acc = parse_acc(os.path.join(PROJ, eval_dir, "log.txt"))
         hm = 2*base_acc*novel_acc/(base_acc+novel_acc) if base_acc and novel_acc else None
 
         print(f"{label} DONE base={base_acc:.2f} novel={novel_acc:.2f} HM={hm:.2f}", flush=True)
@@ -326,6 +333,7 @@ def main():
     # the next one from the shared queue. Faster GPUs naturally process
     # more tasks. No GPU sits idle while work remains.
     pending = list(tasks)
+    all_task_count = len(tasks) + len(DS_LIST_LAST) * 4 * 3  # 4 methods × 3 seeds per last-dataset
     running = {}        # ref → (task, gpu_res)
     gpu_running = {res: 0 for res in GPU_RESOURCES}
     results = []
@@ -380,7 +388,89 @@ def main():
                 gpu_running[gpu_res] += 1
 
     elapsed = time.time() - start_time
-    print(f"\nAll tasks completed in {elapsed:.1f}s ({elapsed/60:.1f}min)")
+    print(f"\nMain tasks completed in {elapsed:.1f}s ({elapsed/60:.1f}min)")
+
+    # ── SUN397: process after all other datasets complete ──
+    if DS_LIST_LAST:
+        print(f"\n{'='*60}")
+        print(f"  Starting SUN397 (last dataset, {len(DS_LIST_LAST)*4*3} tasks)")
+        print(f"{'='*60}")
+        last_tasks = []
+        for ds in DS_LIST_LAST:
+            for seed in range(1, 4):
+                cn = COOP_NCTX[ds]; ce = COOP_EPO[ds]
+                last_tasks.append({
+                    "method":"CoOp_MP_RE","trainer":"CoOp_MP_RE","cfg_trainer":"CoOp",
+                    "cfg":"vit_b16","dataset":ds,"nctx":cn,"epo":ce,"seed":seed,
+                    "nctx_override":"TRAINER.COOP.N_CTX",
+                    "extra_opts":f"TRAINER.COOP.CSC False TRAINER.COOP.CLASS_TOKEN_POSITION end {mp_re_opts()}",
+                })
+                cn = COCOOP_NCTX[ds]
+                last_tasks.append({
+                    "method":"CoCoOp_MP_RE","trainer":"CoCoOp_MP_RE","cfg_trainer":"CoCoOp",
+                    "cfg":"vit_b16_c4_ep10_batch1_ctxv1","dataset":ds,"nctx":cn,"epo":10,
+                    "seed":seed,"nctx_override":"TRAINER.COCOOP.N_CTX",
+                    "extra_opts":f"{mp_re_opts()} DATALOADER.TRAIN_X.BATCH_SIZE 4",
+                })
+                dn = DEPT_NCTX[ds]; dw = DEPT_W[ds]
+                last_tasks.append({
+                    "method":"DePT_MP_RE","trainer":"DePT_MP_RE","cfg_trainer":"DePT",
+                    "cfg":"vit_b16_ep10_bs4_lr35","dataset":ds,"nctx":dn,"epo":10,
+                    "seed":seed,"nctx_override":"TRAINER.COOP.N_CTX",
+                    "extra_opts":f"TRAINER.LINEAR_PROBE.WEIGHT {dw} {mp_re_opts()}",
+                })
+                mn = MAPLE_NCTX[ds]; me = MAPLE_EPO[ds]
+                last_tasks.append({
+                    "method":"MaPLe_MP_RE","trainer":"MaPLe_MP_RE","cfg_trainer":"MaPLe",
+                    "cfg":"vit_b16_c2_ep5_batch4_2ctx","dataset":ds,"nctx":mn,"epo":me,
+                    "seed":seed,"nctx_override":"TRAINER.MAPLE.N_CTX",
+                    "extra_opts":mp_re_opts(),
+                })
+
+        pending = list(last_tasks)
+        running = {}
+        gpu_running = {res: 0 for res in GPU_RESOURCES}
+        for gpu_res in GPU_RESOURCES:
+            cfg = GPU_CONFIG[gpu_res]
+            while gpu_running[gpu_res] < cfg["max_tasks"] and pending:
+                task = pending.pop(0)
+                ref = remote_fns[gpu_res].remote(task)
+                running[ref] = (task, gpu_res)
+                gpu_running[gpu_res] += 1
+
+        while running:
+            done_refs, _ = ray.wait(list(running.keys()), num_returns=1, timeout=10)
+            for ref in done_refs:
+                task, gpu_res = running.pop(ref)
+                gpu_running[gpu_res] -= 1
+                try:
+                    r = ray.get(ref)
+                except Exception as e:
+                    r = {**task, "base_acc": None, "novel_acc": None, "hm": None,
+                         "status": "fail", "error": f"RAY_ERR: {str(e)[:200]}"}
+                results.append(r)
+                n_done += 1
+                tag = "✓" if r["status"] == "ok" else "✗"
+                if r["status"] == "ok":
+                    print(f"  [{n_done}/{all_task_count}] {tag} "
+                          f"{r['method']:>14s} {S[r['dataset']]:>5s} s={r['seed']} "
+                          f"base={r['base_acc']:.1f} novel={r['novel_acc']:.1f} HM={r['hm']:.1f}",
+                          flush=True)
+                else:
+                    err = r.get('error', '')[:120]
+                    print(f"  [{n_done}/{all_task_count}] {tag} "
+                          f"{r['method']:>14s} {S[r['dataset']]:>5s} s={r['seed']} "
+                          f"FAIL: {err}", flush=True)
+
+                max_t = GPU_CONFIG[gpu_res]["max_tasks"]
+                while gpu_running[gpu_res] < max_t and pending:
+                    next_task = pending.pop(0)
+                    new_ref = remote_fns[gpu_res].remote(next_task)
+                    running[new_ref] = (next_task, gpu_res)
+                    gpu_running[gpu_res] += 1
+
+    total_elapsed = time.time() - start_time
+    print(f"\nAll tasks completed in {total_elapsed:.1f}s ({total_elapsed/60:.1f}min)")
 
     # ── Save results ──
     out_path = os.path.join(PROJ, "output", "results_mp_re.json")
@@ -390,6 +480,7 @@ def main():
     print(f"\nDone: {ok}/{len(results)} OK  |  {len(results)-ok} failed")
 
     # ── Summary ──
+    all_ds = DS_LIST + DS_LIST_LAST
     best = defaultdict(lambda: defaultdict(float))
     for r in results:
         if r["status"] == "ok" and r.get("hm"):
@@ -399,11 +490,11 @@ def main():
     print(f"MAPE PIPELINE RESULTS (best seed HM)")
     print(f"{'='*80}")
     for m in ["CoOp_MP_RE","CoCoOp_MP_RE","DePT_MP_RE","MaPLe_MP_RE"]:
-        vals = [best[m][ds] for ds in DS_LIST if ds in best[m]]
+        vals = [best[m][ds] for ds in all_ds if ds in best[m]]
         if vals:
             avg = sum(vals)/len(vals)
             print(f"  {m}: avg={avg:.2f}")
-            per_ds = "  ".join(f"{S.get(ds,ds)}:{best[m].get(ds,0):.1f}" for ds in DS_LIST)
+            per_ds = "  ".join(f"{S.get(ds,ds)}:{best[m].get(ds,0):.1f}" for ds in all_ds)
             print(f"    {per_ds}")
 
     print(f"\nResults saved to {out_path}")
