@@ -1,300 +1,0 @@
-Setting fixed seed: 2
-***************
-** Arguments **
-***************
-backbone: 
-config_file: configs/trainers/MaPLe/vit_b16_c2_ep5_batch4_2ctx.yaml
-dataset_config_file: configs/datasets/sun397.yaml
-eval_only: False
-head: 
-load_epoch: None
-model_dir: 
-no_train: False
-opts: ['TRAINER.MAPLE.N_CTX', '4', 'DATASET.NUM_SHOTS', '16', 'DATASET.SUBSAMPLE_CLASSES', 'base', 'OPTIM.MAX_EPOCH', '5', 'TRAINER.MP_RE.USE_PROTOTYPE', 'True', 'TRAINER.MP_RE.N_ASPECTS', '4', 'TRAINER.MP_RE.N_PROTO', '20', 'TRAINER.MP_RE.TEMPLATE_DIR', 'templates_deepseek']
-output_dir: output/sun397/MaPLe_MP_RE/vit_b16_c2_ep5_batch4_2ctx_16shots/nctx4_cscFalse_ctpend/CTX_4_epo_5/seed2
-resume: 
-root: /home/lxr/Desktop/LVLM/DATA
-seed: 2
-source_domains: None
-target_domains: None
-trainer: MaPLe_MP_RE
-transforms: None
-************
-** Config **
-************
-DATALOADER:
-  K_TRANSFORMS: 1
-  NUM_WORKERS: 8
-  RETURN_IMG0: False
-  TEST:
-    BATCH_SIZE: 200
-    SAMPLER: SequentialSampler
-  TRAIN_U:
-    BATCH_SIZE: 32
-    N_DOMAIN: 0
-    N_INS: 16
-    SAME_AS_X: True
-    SAMPLER: RandomSampler
-  TRAIN_X:
-    BATCH_SIZE: 4
-    N_DOMAIN: 0
-    N_INS: 16
-    SAMPLER: RandomSampler
-DATASET:
-  ALL_AS_UNLABELED: False
-  CIFAR_C_LEVEL: 1
-  CIFAR_C_TYPE: 
-  NAME: SUN397
-  NUM_LABELED: -1
-  NUM_SHOTS: 16
-  ROOT: /home/lxr/Desktop/LVLM/DATA
-  SOURCE_DOMAINS: ()
-  STL10_FOLD: -1
-  SUBSAMPLE_CLASSES: base
-  TARGET_DOMAINS: ()
-  VAL_PERCENT: 0.1
-INPUT:
-  COLORJITTER_B: 0.4
-  COLORJITTER_C: 0.4
-  COLORJITTER_H: 0.1
-  COLORJITTER_S: 0.4
-  CROP_PADDING: 4
-  CUTOUT_LEN: 16
-  CUTOUT_N: 1
-  GB_K: 21
-  GB_P: 0.5
-  GN_MEAN: 0.0
-  GN_STD: 0.15
-  INTERPOLATION: bicubic
-  NO_TRANSFORM: False
-  PIXEL_MEAN: [0.48145466, 0.4578275, 0.40821073]
-  PIXEL_STD: [0.26862954, 0.26130258, 0.27577711]
-  RANDAUGMENT_M: 10
-  RANDAUGMENT_N: 2
-  RGS_P: 0.2
-  RRCROP_SCALE: (0.08, 1.0)
-  SIZE: (224, 224)
-  TRANSFORMS: ('random_resized_crop', 'random_flip', 'normalize')
-MODEL:
-  BACKBONE:
-    NAME: ViT-B/16
-    PRETRAINED: True
-  HEAD:
-    ACTIVATION: relu
-    BN: True
-    DROPOUT: 0.0
-    HIDDEN_LAYERS: ()
-    NAME: 
-  INIT_WEIGHTS: 
-OPTIM:
-  ADAM_BETA1: 0.9
-  ADAM_BETA2: 0.999
-  BASE_LR_MULT: 0.1
-  GAMMA: 0.1
-  LR: 0.0035
-  LR_SCHEDULER: cosine
-  MAX_EPOCH: 5
-  MOMENTUM: 0.9
-  NAME: sgd
-  NEW_LAYERS: ()
-  RMSPROP_ALPHA: 0.99
-  SGD_DAMPNING: 0
-  SGD_NESTEROV: False
-  STAGED_LR: False
-  STEPSIZE: (-1,)
-  WARMUP_CONS_LR: 1e-05
-  WARMUP_EPOCH: 1
-  WARMUP_MIN_LR: 1e-05
-  WARMUP_RECOUNT: True
-  WARMUP_TYPE: constant
-  WEIGHT_DECAY: 0.0005
-OUTPUT_DIR: output/sun397/MaPLe_MP_RE/vit_b16_c2_ep5_batch4_2ctx_16shots/nctx4_cscFalse_ctpend/CTX_4_epo_5/seed2
-RESUME: 
-SEED: 2
-TEST:
-  COMPUTE_CMAT: False
-  EVALUATOR: Classification
-  FINAL_MODEL: last_step
-  NO_TEST: False
-  PER_CLASS_RESULT: False
-  SPLIT: test
-TRAIN:
-  CHECKPOINT_FREQ: 0
-  COUNT_ITER: train_x
-  PRINT_FREQ: 40
-TRAINER:
-  ATPROMPT:
-    ATT1_TEXT: none
-    ATT2_TEXT: none
-    ATT3_TEXT: none
-    ATT_NUM: 0
-    N_ATT1: 4
-    N_ATT2: 4
-    N_ATT3: 4
-    USE_ATPROMPT: False
-  CDAC:
-    CLASS_LR_MULTI: 10
-    P_THRESH: 0.95
-    RAMPUP_COEF: 30
-    RAMPUP_ITRS: 1000
-    STRONG_TRANSFORMS: ()
-    TOPK_MATCH: 5
-  COCOOP:
-    CTX_INIT: 
-    N_CTX: 16
-    PREC: fp16
-  COOP:
-    CLASS_TOKEN_POSITION: end
-    CSC: False
-    CTX_INIT: False
-    N_CTX: 16
-    PREC: fp16
-    W: 2.0
-  CROSSGRAD:
-    ALPHA_D: 0.5
-    ALPHA_F: 0.5
-    EPS_D: 1.0
-    EPS_F: 1.0
-  DAEL:
-    CONF_THRE: 0.95
-    STRONG_TRANSFORMS: ()
-    WEIGHT_U: 0.5
-  DAELDG:
-    CONF_THRE: 0.95
-    STRONG_TRANSFORMS: ()
-    WEIGHT_U: 0.5
-  DDAIG:
-    ALPHA: 0.5
-    CLAMP: False
-    CLAMP_MAX: 1.0
-    CLAMP_MIN: -1.0
-    G_ARCH: 
-    LMDA: 0.3
-    WARMUP: 0
-  DOMAINMIX:
-    ALPHA: 1.0
-    BETA: 1.0
-    TYPE: crossdomain
-  ENTMIN:
-    LMDA: 0.001
-  FILM:
-    LINEAR_PROBE: True
-  FIXMATCH:
-    CONF_THRE: 0.95
-    STRONG_TRANSFORMS: ()
-    WEIGHT_U: 1.0
-  IVLP:
-    CTX_INIT: a photo of a
-    IMG_WEIGHT: 0.5
-    N_CTX_TEXT: 2
-    N_CTX_VISION: 2
-    PREC: fp16
-    PROMPT_DEPTH_TEXT: 9
-    PROMPT_DEPTH_VISION: 9
-  LINEAR_PROBE:
-    TEST_TIME_FUSION: True
-    TYPE: linear
-    WEIGHT: 0.7
-  M3SDA:
-    LMDA: 0.5
-    N_STEP_F: 4
-  MAPLE:
-    CTX_INIT: a photo of a
-    N_CTX: 4
-    PREC: fp16
-    PROMPT_DEPTH: 9
-  MCD:
-    N_STEP_F: 4
-  MEANTEACHER:
-    EMA_ALPHA: 0.999
-    RAMPUP: 5
-    WEIGHT_U: 1.0
-  METAPROTO:
-    EPISODES_PER_EPOCH: 100
-    K_SHOT: 1
-    N_PROTO: 20
-    N_QUERY: 3
-    N_WAY: 5
-    PROTO_AGG_METHOD: mean
-    PROTO_WEIGHT: 1.0
-    REG_LAMBDA: 0.01
-    TASK_AUG: True
-    USE_EPISODIC: False
-    USE_PROTOTYPE: True
-  MIXMATCH:
-    MIXUP_BETA: 0.75
-    RAMPUP: 20000
-    TEMP: 2.0
-    WEIGHT_U: 100.0
-  MME:
-    LMDA: 0.1
-  MP_RE:
-    ASPECT_DIV_TYPE: abs_cos
-    ASPECT_DIV_WEIGHT: 0.0
-    GATE_LR_RATIO: 1.0
-    GATE_TEMPERATURE: 0.5
-    INFONCE_TEMP: 0.2
-    INFONCE_WEIGHT: 0.1
-    MPRE_LR_RATIO: 0.5
-    MPRE_WEIGHT_DECAY: 0.0005
-    N_ASPECTS: 4
-    N_PROTO: 20
-    SINGLE_Q: False
-    TEMPLATE_DIR: templates_deepseek
-    USE_PROTOTYPE: True
-    USE_VISUAL: True
-  NAME: MaPLe_MP_RE
-  NAMES_TO_UPDATE: ['prompt_learner', 'linear_probe', 'film']
-  SE:
-    CONF_THRE: 0.95
-    EMA_ALPHA: 0.999
-    RAMPUP: 300
-USE_CUDA: True
-VERBOSE: True
-VERSION: 1
-Loading trainer: MaPLe_MP_RE
-Loading dataset: SUN397
-Reading split from /home/lxr/Desktop/LVLM/DATA/sun397/split_zhou_SUN397.json
-Loading preprocessed few-shot data from /home/lxr/Desktop/LVLM/DATA/sun397/split_fewshot/shot_16-seed_2.pkl
-SUBSAMPLE BASE CLASSES!
-Building transform_train
-+ random resized crop (size=(224, 224), scale=(0.08, 1.0))
-+ random flip
-+ to torch tensor of range [0, 1]
-+ normalization (mean=[0.48145466, 0.4578275, 0.40821073], std=[0.26862954, 0.26130258, 0.27577711])
-Building transform_test
-+ resize the smaller edge to 224
-+ 224x224 center crop
-+ to torch tensor of range [0, 1]
-+ normalization (mean=[0.48145466, 0.4578275, 0.40821073], std=[0.26862954, 0.26130258, 0.27577711])
----------  ------
-Dataset    SUN397
-# classes  199
-# train_x  3,184
-# val      796
-# test     9,950
----------  ------
-MaPLe design: Multi-modal Prompt Learning
-Initial context: "X X X X"
-Number of MaPLe context words (tokens): 4
-['X X X X abbey.', 'X X X X airplane cabin.', 'X X X X airport terminal.', 'X X X X alley.', 'X X X X amphitheater.', 'X X X X amusement arcade.', 'X X X X amusement park.', 'X X X X anechoic chamber.', 'X X X X outdoor apartment building.', 'X X X X indoor apse.', 'X X X X aquarium.', 'X X X X aqueduct.', 'X X X X arch.', 'X X X X archive.', 'X X X X outdoor arrival gate.', 'X X X X art gallery.', 'X X X X art school.', 'X X X X art studio.', 'X X X X assembly line.', 'X X X X outdoor athletic field.', 'X X X X public atrium.', 'X X X X attic.', 'X X X X auditorium.', 'X X X X auto factory.', 'X X X X badlands.', 'X X X X indoor badminton court.', 'X X X X baggage claim.', 'X X X X shop bakery.', 'X X X X exterior balcony.', 'X X X X interior balcony.', 'X X X X ball pit.', 'X X X X ballroom.', 'X X X X bamboo forest.', 'X X X X banquet hall.', 'X X X X bar.', 'X X X X barn.', 'X X X X barndoor.', 'X X X X baseball field.', 'X X X X basement.', 'X X X X basilica.', 'X X X X outdoor basketball court.', 'X X X X bathroom.', 'X X X X batters box.', 'X X X X bayou.', 'X X X X indoor bazaar.', 'X X X X outdoor bazaar.', 'X X X X beach.', 'X X X X beauty salon.', 'X X X X bedroom.', 'X X X X berth.', 'X X X X biology laboratory.', 'X X X X indoor bistro.', 'X X X X boardwalk.', 'X X X X boat deck.', 'X X X X boathouse.', 'X X X X bookstore.', 'X X X X indoor booth.', 'X X X X botanical garden.', 'X X X X indoor bow window.', 'X X X X outdoor bow window.', 'X X X X bowling alley.', 'X X X X boxing ring.', 'X X X X indoor brewery.', 'X X X X bridge.', 'X X X X building facade.', 'X X X X bullring.', 'X X X X burial chamber.', 'X X X X bus interior.', 'X X X X butchers shop.', 'X X X X butte.', 'X X X X outdoor cabin.', 'X X X X cafeteria.', 'X X X X campsite.', 'X X X X campus.', 'X X X X natural canal.', 'X X X X urban canal.', 'X X X X candy store.', 'X X X X canyon.', 'X X X X backseat car interior.', 'X X X X frontseat car interior.', 'X X X X carrousel.', 'X X X X indoor casino.', 'X X X X castle.', 'X X X X catacomb.', 'X X X X indoor cathedral.', 'X X X X outdoor cathedral.', 'X X X X indoor cavern.', 'X X X X cemetery.', 'X X X X chalet.', 'X X X X cheese factory.', 'X X X X chemistry lab.', 'X X X X indoor chicken coop.', 'X X X X outdoor chicken coop.', 'X X X X childs room.', 'X X X X indoor church.', 'X X X X outdoor church.', 'X X X X classroom.', 'X X X X clean room.', 'X X X X cliff.', 'X X X X indoor cloister.', 'X X X X closet.', 'X X X X clothing store.', 'X X X X coast.', 'X X X X cockpit.', 'X X X X coffee shop.', 'X X X X computer room.', 'X X X X conference center.', 'X X X X conference room.', 'X X X X construction site.', 'X X X X control room.', 'X X X X outdoor control tower.', 'X X X X corn field.', 'X X X X corral.', 'X X X X corridor.', 'X X X X cottage garden.', 'X X X X courthouse.', 'X X X X courtroom.', 'X X X X courtyard.', 'X X X X exterior covered bridge.', 'X X X X creek.', 'X X X X crevasse.', 'X X X X crosswalk.', 'X X X X office cubicle.', 'X X X X dam.', 'X X X X delicatessen.', 'X X X X dentists office.', 'X X X X sand desert.', 'X X X X vegetation desert.', 'X X X X indoor diner.', 'X X X X outdoor diner.', 'X X X X home dinette.', 'X X X X vehicle dinette.', 'X X X X dining car.', 'X X X X dining room.', 'X X X X discotheque.', 'X X X X dock.', 'X X X X outdoor doorway.', 'X X X X dorm room.', 'X X X X driveway.', 'X X X X outdoor driving range.', 'X X X X drugstore.', 'X X X X electrical substation.', 'X X X X door elevator.', 'X X X X interior elevator.', 'X X X X elevator shaft.', 'X X X X engine room.', 'X X X X indoor escalator.', 'X X X X excavation.', 'X X X X indoor factory.', 'X X X X fairway.', 'X X X X fastfood restaurant.', 'X X X X cultivated field.', 'X X X X wild field.', 'X X X X fire escape.', 'X X X X fire station.', 'X X X X indoor firing range.', 'X X X X fishpond.', 'X X X X indoor florist shop.', 'X X X X food court.', 'X X X X broadleaf forest.', 'X X X X needleleaf forest.', 'X X X X forest path.', 'X X X X forest road.', 'X X X X formal garden.', 'X X X X fountain.', 'X X X X galley.', 'X X X X game room.', 'X X X X indoor garage.', 'X X X X garbage dump.', 'X X X X gas station.', 'X X X X exterior gazebo.', 'X X X X indoor general store.', 'X X X X outdoor general store.', 'X X X X gift shop.', 'X X X X golf course.', 'X X X X indoor greenhouse.', 'X X X X outdoor greenhouse.', 'X X X X indoor gymnasium.', 'X X X X indoor hangar.', 'X X X X outdoor hangar.', 'X X X X harbor.', 'X X X X hayfield.', 'X X X X heliport.', 'X X X X herb garden.', 'X X X X highway.', 'X X X X hill.', 'X X X X home office.', 'X X X X hospital.', 'X X X X hospital room.', 'X X X X hot spring.', 'X X X X outdoor hot tub.', 'X X X X outdoor hotel.', 'X X X X hotel room.', 'X X X X house.', 'X X X X outdoor hunting lodge.', 'X X X X ice cream parlor.', 'X X X X ice floe.', 'X X X X ice shelf.', 'X X X X indoor ice skating rink.']
-build model vit is True
-Parameters to be updated: {'prompt_learner.compound_prompt_projections.1.bias', 'prompt_learner.compound_prompts_text.2', 'prompt_learner.compound_prompt_projections.4.bias', 'prompt_learner.ctx', 'prompt_learner.compound_prompt_projections.7.bias', 'prompt_learner.compound_prompt_projections.2.bias', 'prompt_learner.compound_prompt_projections.4.weight', 'prompt_learner.compound_prompts_text.6', 'prompt_learner.compound_prompts_text.5', 'prompt_learner.proj.weight', 'prompt_learner.compound_prompt_projections.3.weight', 'prompt_learner.proj.bias', 'prompt_learner.compound_prompt_projections.3.bias', 'prompt_learner.compound_prompt_projections.0.bias', 'prompt_learner.compound_prompt_projections.6.bias', 'prompt_learner.compound_prompts_text.0', 'prompt_learner.compound_prompt_projections.7.weight', 'prompt_learner.compound_prompt_projections.0.weight', 'prompt_learner.compound_prompt_projections.5.bias', 'prompt_learner.compound_prompt_projections.6.weight', 'prompt_learner.compound_prompt_projections.2.weight', 'prompt_learner.compound_prompts_text.7', 'prompt_learner.compound_prompts_text.3', 'prompt_learner.compound_prompt_projections.1.weight', 'prompt_learner.compound_prompts_text.4', 'prompt_learner.compound_prompts_text.1', 'prompt_learner.compound_prompt_projections.5.weight'}
-Loading evaluator: Classification
-Found checkpoint at output/sun397/MaPLe_MP_RE/vit_b16_c2_ep5_batch4_2ctx_16shots/nctx4_cscFalse_ctpend/CTX_4_epo_5/seed2 (will resume training)
-Loading checkpoint from "output/sun397/MaPLe_MP_RE/vit_b16_c2_ep5_batch4_2ctx_16shots/nctx4_cscFalse_ctpend/CTX_4_epo_5/seed2/prompt_learner/model.pth.tar-5"
-Loaded model weights
-Loaded optimizer
-Loaded scheduler
-Previous epoch: 5
-Finish training
-Deploy the last-epoch model
-Evaluate on the *test* set
-  0%|          | 0/50 [00:00<?, ?it/s]  2%|▏         | 1/50 [00:06<05:00,  6.14s/it]  4%|▍         | 2/50 [00:06<02:18,  2.88s/it]  6%|▌         | 3/50 [00:07<01:22,  1.75s/it]  8%|▊         | 4/50 [00:07<00:56,  1.23s/it] 10%|█         | 5/50 [00:08<00:42,  1.06it/s] 12%|█▏        | 6/50 [00:08<00:33,  1.30it/s] 14%|█▍        | 7/50 [00:08<00:28,  1.53it/s] 16%|█▌        | 8/50 [00:09<00:24,  1.73it/s] 18%|█▊        | 9/50 [00:09<00:21,  1.89it/s] 20%|██        | 10/50 [00:10<00:19,  2.02it/s] 22%|██▏       | 11/50 [00:11<00:30,  1.28it/s] 24%|██▍       | 12/50 [00:11<00:25,  1.49it/s] 26%|██▌       | 13/50 [00:12<00:21,  1.70it/s] 28%|██▊       | 14/50 [00:12<00:19,  1.85it/s] 30%|███       | 15/50 [00:13<00:17,  2.00it/s] 32%|███▏      | 16/50 [00:13<00:16,  2.11it/s] 34%|███▍      | 17/50 [00:14<00:15,  2.20it/s] 36%|███▌      | 18/50 [00:14<00:17,  1.81it/s] 38%|███▊      | 19/50 [00:16<00:32,  1.04s/it] 40%|████      | 20/50 [00:17<00:25,  1.17it/s] 42%|████▏     | 21/50 [00:17<00:20,  1.39it/s] 44%|████▍     | 22/50 [00:18<00:17,  1.59it/s] 46%|████▌     | 23/50 [00:18<00:15,  1.76it/s] 48%|████▊     | 24/50 [00:19<00:13,  1.89it/s] 50%|█████     | 25/50 [00:19<00:12,  2.03it/s] 52%|█████▏    | 26/50 [00:19<00:11,  2.12it/s] 54%|█████▍    | 27/50 [00:21<00:17,  1.33it/s] 56%|█████▌    | 28/50 [00:21<00:14,  1.53it/s] 58%|█████▊    | 29/50 [00:22<00:12,  1.70it/s] 60%|██████    | 30/50 [00:22<00:10,  1.85it/s] 62%|██████▏   | 31/50 [00:23<00:09,  2.00it/s] 64%|██████▍   | 32/50 [00:23<00:08,  2.10it/s] 66%|██████▌   | 33/50 [00:23<00:07,  2.19it/s] 68%|██████▊   | 34/50 [00:24<00:07,  2.24it/s] 70%|███████   | 35/50 [00:25<00:11,  1.33it/s] 72%|███████▏  | 36/50 [00:26<00:09,  1.53it/s] 74%|███████▍  | 37/50 [00:26<00:07,  1.73it/s] 76%|███████▌  | 38/50 [00:26<00:06,  1.88it/s] 78%|███████▊  | 39/50 [00:27<00:05,  2.02it/s] 80%|████████  | 40/50 [00:27<00:04,  2.12it/s] 82%|████████▏ | 41/50 [00:28<00:04,  2.22it/s] 84%|████████▍ | 42/50 [00:28<00:03,  2.22it/s] 86%|████████▌ | 43/50 [00:29<00:04,  1.45it/s] 88%|████████▊ | 44/50 [00:30<00:03,  1.65it/s] 90%|█████████ | 45/50 [00:30<00:02,  1.82it/s] 92%|█████████▏| 46/50 [00:31<00:02,  1.97it/s] 94%|█████████▍| 47/50 [00:31<00:01,  2.08it/s] 96%|█████████▌| 48/50 [00:31<00:00,  2.18it/s] 98%|█████████▊| 49/50 [00:32<00:00,  2.23it/s]100%|██████████| 50/50 [00:32<00:00,  2.20it/s]100%|██████████| 50/50 [00:33<00:00,  1.51it/s]
-=> result
-* total: 9,950
-* correct: 8,016
-* accuracy: 80.563%
-* error: 19.44%
-* macro_f1: 80.31%
-Elapsed: 0:00:33

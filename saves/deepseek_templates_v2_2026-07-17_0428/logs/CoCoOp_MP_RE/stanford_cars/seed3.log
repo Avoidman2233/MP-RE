@@ -1,296 +1,0 @@
-Setting fixed seed: 3
-***************
-** Arguments **
-***************
-backbone: 
-config_file: configs/trainers/CoCoOp/vit_b16_c4_ep10_batch1_ctxv1.yaml
-dataset_config_file: configs/datasets/stanford_cars.yaml
-eval_only: False
-head: 
-load_epoch: None
-model_dir: 
-no_train: False
-opts: ['TRAINER.COCOOP.N_CTX', '6', 'DATASET.NUM_SHOTS', '16', 'DATASET.SUBSAMPLE_CLASSES', 'base', 'OPTIM.MAX_EPOCH', '10', 'TRAINER.MP_RE.USE_PROTOTYPE', 'True', 'TRAINER.MP_RE.N_ASPECTS', '4', 'TRAINER.MP_RE.N_PROTO', '20', 'TRAINER.MP_RE.TEMPLATE_DIR', 'templates_deepseek', 'DATALOADER.TRAIN_X.BATCH_SIZE', '4']
-output_dir: output/stanford_cars/CoCoOp_MP_RE/vit_b16_c4_ep10_batch1_ctxv1_16shots/nctx6_cscFalse_ctpend/CTX_6_epo_10/seed3
-resume: 
-root: /home/lxr/Desktop/LVLM/DATA
-seed: 3
-source_domains: None
-target_domains: None
-trainer: CoCoOp_MP_RE
-transforms: None
-************
-** Config **
-************
-DATALOADER:
-  K_TRANSFORMS: 1
-  NUM_WORKERS: 8
-  RETURN_IMG0: False
-  TEST:
-    BATCH_SIZE: 100
-    SAMPLER: SequentialSampler
-  TRAIN_U:
-    BATCH_SIZE: 32
-    N_DOMAIN: 0
-    N_INS: 16
-    SAME_AS_X: True
-    SAMPLER: RandomSampler
-  TRAIN_X:
-    BATCH_SIZE: 4
-    N_DOMAIN: 0
-    N_INS: 16
-    SAMPLER: RandomSampler
-DATASET:
-  ALL_AS_UNLABELED: False
-  CIFAR_C_LEVEL: 1
-  CIFAR_C_TYPE: 
-  NAME: StanfordCars
-  NUM_LABELED: -1
-  NUM_SHOTS: 16
-  ROOT: /home/lxr/Desktop/LVLM/DATA
-  SOURCE_DOMAINS: ()
-  STL10_FOLD: -1
-  SUBSAMPLE_CLASSES: base
-  TARGET_DOMAINS: ()
-  VAL_PERCENT: 0.1
-INPUT:
-  COLORJITTER_B: 0.4
-  COLORJITTER_C: 0.4
-  COLORJITTER_H: 0.1
-  COLORJITTER_S: 0.4
-  CROP_PADDING: 4
-  CUTOUT_LEN: 16
-  CUTOUT_N: 1
-  GB_K: 21
-  GB_P: 0.5
-  GN_MEAN: 0.0
-  GN_STD: 0.15
-  INTERPOLATION: bicubic
-  NO_TRANSFORM: False
-  PIXEL_MEAN: [0.48145466, 0.4578275, 0.40821073]
-  PIXEL_STD: [0.26862954, 0.26130258, 0.27577711]
-  RANDAUGMENT_M: 10
-  RANDAUGMENT_N: 2
-  RGS_P: 0.2
-  RRCROP_SCALE: (0.08, 1.0)
-  SIZE: (224, 224)
-  TRANSFORMS: ('random_resized_crop', 'random_flip', 'normalize')
-MODEL:
-  BACKBONE:
-    NAME: ViT-B/16
-    PRETRAINED: True
-  HEAD:
-    ACTIVATION: relu
-    BN: True
-    DROPOUT: 0.0
-    HIDDEN_LAYERS: ()
-    NAME: 
-  INIT_WEIGHTS: 
-OPTIM:
-  ADAM_BETA1: 0.9
-  ADAM_BETA2: 0.999
-  BASE_LR_MULT: 0.1
-  GAMMA: 0.1
-  LR: 0.002
-  LR_SCHEDULER: cosine
-  MAX_EPOCH: 10
-  MOMENTUM: 0.9
-  NAME: sgd
-  NEW_LAYERS: ()
-  RMSPROP_ALPHA: 0.99
-  SGD_DAMPNING: 0
-  SGD_NESTEROV: False
-  STAGED_LR: False
-  STEPSIZE: (-1,)
-  WARMUP_CONS_LR: 1e-05
-  WARMUP_EPOCH: 1
-  WARMUP_MIN_LR: 1e-05
-  WARMUP_RECOUNT: True
-  WARMUP_TYPE: constant
-  WEIGHT_DECAY: 0.0005
-OUTPUT_DIR: output/stanford_cars/CoCoOp_MP_RE/vit_b16_c4_ep10_batch1_ctxv1_16shots/nctx6_cscFalse_ctpend/CTX_6_epo_10/seed3
-RESUME: 
-SEED: 3
-TEST:
-  COMPUTE_CMAT: False
-  EVALUATOR: Classification
-  FINAL_MODEL: last_step
-  NO_TEST: False
-  PER_CLASS_RESULT: False
-  SPLIT: test
-TRAIN:
-  CHECKPOINT_FREQ: 0
-  COUNT_ITER: train_x
-  PRINT_FREQ: 100
-TRAINER:
-  ATPROMPT:
-    ATT1_TEXT: none
-    ATT2_TEXT: none
-    ATT3_TEXT: none
-    ATT_NUM: 0
-    N_ATT1: 4
-    N_ATT2: 4
-    N_ATT3: 4
-    USE_ATPROMPT: False
-  CDAC:
-    CLASS_LR_MULTI: 10
-    P_THRESH: 0.95
-    RAMPUP_COEF: 30
-    RAMPUP_ITRS: 1000
-    STRONG_TRANSFORMS: ()
-    TOPK_MATCH: 5
-  COCOOP:
-    CTX_INIT: a photo of a
-    N_CTX: 6
-    PREC: fp16
-  COOP:
-    CLASS_TOKEN_POSITION: end
-    CSC: False
-    CTX_INIT: False
-    N_CTX: 16
-    PREC: fp16
-    W: 2.0
-  CROSSGRAD:
-    ALPHA_D: 0.5
-    ALPHA_F: 0.5
-    EPS_D: 1.0
-    EPS_F: 1.0
-  DAEL:
-    CONF_THRE: 0.95
-    STRONG_TRANSFORMS: ()
-    WEIGHT_U: 0.5
-  DAELDG:
-    CONF_THRE: 0.95
-    STRONG_TRANSFORMS: ()
-    WEIGHT_U: 0.5
-  DDAIG:
-    ALPHA: 0.5
-    CLAMP: False
-    CLAMP_MAX: 1.0
-    CLAMP_MIN: -1.0
-    G_ARCH: 
-    LMDA: 0.3
-    WARMUP: 0
-  DOMAINMIX:
-    ALPHA: 1.0
-    BETA: 1.0
-    TYPE: crossdomain
-  ENTMIN:
-    LMDA: 0.001
-  FILM:
-    LINEAR_PROBE: True
-  FIXMATCH:
-    CONF_THRE: 0.95
-    STRONG_TRANSFORMS: ()
-    WEIGHT_U: 1.0
-  IVLP:
-    CTX_INIT: a photo of a
-    IMG_WEIGHT: 0.5
-    N_CTX_TEXT: 2
-    N_CTX_VISION: 2
-    PREC: fp16
-    PROMPT_DEPTH_TEXT: 9
-    PROMPT_DEPTH_VISION: 9
-  LINEAR_PROBE:
-    TEST_TIME_FUSION: True
-    TYPE: linear
-    WEIGHT: 0.7
-  M3SDA:
-    LMDA: 0.5
-    N_STEP_F: 4
-  MAPLE:
-    CTX_INIT: a photo of a
-    N_CTX: 2
-    PREC: fp16
-    PROMPT_DEPTH: 9
-  MCD:
-    N_STEP_F: 4
-  MEANTEACHER:
-    EMA_ALPHA: 0.999
-    RAMPUP: 5
-    WEIGHT_U: 1.0
-  METAPROTO:
-    EPISODES_PER_EPOCH: 100
-    K_SHOT: 1
-    N_PROTO: 20
-    N_QUERY: 3
-    N_WAY: 5
-    PROTO_AGG_METHOD: mean
-    PROTO_WEIGHT: 1.0
-    REG_LAMBDA: 0.01
-    TASK_AUG: True
-    USE_EPISODIC: False
-    USE_PROTOTYPE: True
-  MIXMATCH:
-    MIXUP_BETA: 0.75
-    RAMPUP: 20000
-    TEMP: 2.0
-    WEIGHT_U: 100.0
-  MME:
-    LMDA: 0.1
-  MP_RE:
-    ASPECT_DIV_TYPE: abs_cos
-    ASPECT_DIV_WEIGHT: 0.0
-    GATE_LR_RATIO: 1.0
-    GATE_TEMPERATURE: 0.5
-    INFONCE_TEMP: 0.2
-    INFONCE_WEIGHT: 0.1
-    MPRE_LR_RATIO: 0.5
-    MPRE_WEIGHT_DECAY: 0.0005
-    N_ASPECTS: 4
-    N_PROTO: 20
-    SINGLE_Q: False
-    TEMPLATE_DIR: templates_deepseek
-    USE_PROTOTYPE: True
-    USE_VISUAL: True
-  NAME: CoCoOp_MP_RE
-  NAMES_TO_UPDATE: ['prompt_learner', 'linear_probe', 'film']
-  SE:
-    CONF_THRE: 0.95
-    EMA_ALPHA: 0.999
-    RAMPUP: 300
-USE_CUDA: True
-VERBOSE: True
-VERSION: 1
-Loading trainer: CoCoOp_MP_RE
-Loading dataset: StanfordCars
-Reading split from /home/lxr/Desktop/LVLM/DATA/stanford_cars/split_zhou_StanfordCars.json
-Loading preprocessed few-shot data from /home/lxr/Desktop/LVLM/DATA/stanford_cars/split_fewshot/shot_16-seed_3.pkl
-SUBSAMPLE BASE CLASSES!
-Building transform_train
-+ random resized crop (size=(224, 224), scale=(0.08, 1.0))
-+ random flip
-+ to torch tensor of range [0, 1]
-+ normalization (mean=[0.48145466, 0.4578275, 0.40821073], std=[0.26862954, 0.26130258, 0.27577711])
-Building transform_test
-+ resize the smaller edge to 224
-+ 224x224 center crop
-+ to torch tensor of range [0, 1]
-+ normalization (mean=[0.48145466, 0.4578275, 0.40821073], std=[0.26862954, 0.26130258, 0.27577711])
----------  ------------
-Dataset    StanfordCars
-# classes  98
-# train_x  1,568
-# val      392
-# test     4,002
----------  ------------
-build model vit is True
-build model vit is True
-Loading evaluator: Classification
-Found checkpoint at output/stanford_cars/CoCoOp_MP_RE/vit_b16_c4_ep10_batch1_ctxv1_16shots/nctx6_cscFalse_ctpend/CTX_6_epo_10/seed3 (will resume training)
-Loading checkpoint from "output/stanford_cars/CoCoOp_MP_RE/vit_b16_c4_ep10_batch1_ctxv1_16shots/nctx6_cscFalse_ctpend/CTX_6_epo_10/seed3/prompt_learner/model.pth.tar-10"
-Loaded model weights
-Loaded optimizer
-Loaded scheduler
-Previous epoch: 10
-Finish training
-Deploy the last-epoch model
-Evaluate on the *test* set
-  0%|          | 0/41 [00:00<?, ?it/s]  2%|▏         | 1/41 [00:06<04:06,  6.17s/it]  5%|▍         | 2/41 [00:09<02:51,  4.40s/it]  7%|▋         | 3/41 [00:12<02:26,  3.84s/it] 10%|▉         | 4/41 [00:15<02:12,  3.59s/it] 12%|█▏        | 5/41 [00:18<02:03,  3.43s/it] 15%|█▍        | 6/41 [00:22<01:56,  3.34s/it] 17%|█▋        | 7/41 [00:25<01:51,  3.28s/it] 20%|█▉        | 8/41 [00:28<01:47,  3.25s/it] 22%|██▏       | 9/41 [00:31<01:43,  3.23s/it] 24%|██▍       | 10/41 [00:34<01:39,  3.21s/it] 27%|██▋       | 11/41 [00:37<01:36,  3.20s/it] 29%|██▉       | 12/41 [00:41<01:32,  3.20s/it] 32%|███▏      | 13/41 [00:44<01:29,  3.19s/it] 34%|███▍      | 14/41 [00:47<01:26,  3.20s/it] 37%|███▋      | 15/41 [00:50<01:23,  3.19s/it] 39%|███▉      | 16/41 [00:53<01:19,  3.19s/it] 41%|████▏     | 17/41 [00:57<01:16,  3.18s/it] 44%|████▍     | 18/41 [01:00<01:13,  3.18s/it] 46%|████▋     | 19/41 [01:03<01:09,  3.18s/it] 49%|████▉     | 20/41 [01:06<01:06,  3.18s/it] 51%|█████     | 21/41 [01:09<01:03,  3.18s/it] 54%|█████▎    | 22/41 [01:12<00:55,  2.92s/it] 56%|█████▌    | 23/41 [01:14<00:48,  2.69s/it] 59%|█████▊    | 24/41 [01:16<00:42,  2.52s/it] 61%|██████    | 25/41 [01:18<00:38,  2.41s/it] 63%|██████▎   | 26/41 [01:20<00:34,  2.33s/it] 66%|██████▌   | 27/41 [01:22<00:32,  2.32s/it] 68%|██████▊   | 28/41 [01:25<00:29,  2.26s/it] 71%|███████   | 29/41 [01:27<00:26,  2.22s/it] 73%|███████▎  | 30/41 [01:29<00:26,  2.41s/it] 76%|███████▌  | 31/41 [01:32<00:23,  2.32s/it] 78%|███████▊  | 32/41 [01:34<00:20,  2.27s/it] 80%|████████  | 33/41 [01:36<00:17,  2.22s/it] 83%|████████▎ | 34/41 [01:38<00:15,  2.20s/it] 85%|████████▌ | 35/41 [01:39<00:11,  1.94s/it] 88%|████████▊ | 36/41 [01:41<00:08,  1.71s/it] 90%|█████████ | 37/41 [01:42<00:06,  1.53s/it] 93%|█████████▎| 38/41 [01:43<00:04,  1.37s/it] 95%|█████████▌| 39/41 [01:44<00:02,  1.27s/it] 98%|█████████▊| 40/41 [01:45<00:01,  1.24s/it]100%|██████████| 41/41 [01:45<00:00,  1.10it/s]100%|██████████| 41/41 [01:45<00:00,  2.58s/it]
-=> result
-* total: 4,002
-* correct: 2,935
-* accuracy: 73.338%
-* error: 26.66%
-* macro_f1: 72.76%
-Elapsed: 0:01:46

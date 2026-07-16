@@ -20,12 +20,36 @@ import argparse
 import json
 import os
 import shutil
+import subprocess
 import sys
 from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
 
 PROJ_ROOT = Path(__file__).resolve().parent.parent
+
+
+def git_commit_and_hash(exp_name):
+    """Auto-commit current state and return commit hash for reproducibility."""
+    try:
+        # Stage all changes
+        subprocess.run(["git", "add", "-A"], cwd=PROJ_ROOT, capture_output=True)
+        # Check if there's anything to commit
+        r = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=PROJ_ROOT)
+        if r.returncode != 0:
+            subprocess.run(
+                ["git", "commit", "-m", f"experiment: {exp_name}"],
+                cwd=PROJ_ROOT, capture_output=True,
+            )
+        # Get current commit hash
+        r = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=PROJ_ROOT, capture_output=True, text=True,
+        )
+        return r.stdout.strip()
+    except Exception as e:
+        print(f"WARNING: git commit failed: {e}")
+        return "unknown"
 
 
 def parse_args():
@@ -143,7 +167,11 @@ def save_experiment(results, source_mtime, name, saves_root, dry_run=False):
     exp_name = f"{name}_{timestamp}"
     exp_dir = PROJ_ROOT / saves_root / exp_name
 
+    # Auto-commit and record git version for reproducibility
+    git_hash = git_commit_and_hash(exp_name)
+
     print(f"Experiment: {exp_name}")
+    print(f"Git commit: {git_hash}")
     print(f"Source: output/results_mp_re.json ({source_mtime.strftime('%Y-%m-%d %H:%M')})")
     print(f"Tasks: {stats['total']} total, {stats['ok']} ok, {stats['failed']} failed")
     print()
@@ -184,6 +212,7 @@ def save_experiment(results, source_mtime, name, saves_root, dry_run=False):
     all_hms = [e["hm"] for es in groups.values() for e in es if e.get("hm") is not None]
     summary = {
         "experiment_name": name,
+        "git_commit": git_hash,
         "pipeline_end": source_mtime.strftime("%Y-%m-%d %H:%M"),
         "source": "output/results_mp_re.json",
         "methods": methods,
