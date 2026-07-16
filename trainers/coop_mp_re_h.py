@@ -14,6 +14,7 @@ from .coop_mp_re import (
     CoOp_MP_RE, load_clip_to_cpu, CustomCLIP_RE, ProtoPromptLearner_RE,
     TextEncoder, CrossAttentionAggregator, _load_gpt_descriptions, TEMPLATE_FILES
 )
+from mpre.enhancement.losses import info_nce_loss
 
 
 class ProtoPromptLearner_RE_H(ProtoPromptLearner_RE):
@@ -114,7 +115,8 @@ class CoOp_MP_RE_H(CoOp_MP_RE):
                 torch.arange(visual_proto.shape[0], device=self.device))
 
             if visual_proto.shape[0] >= 2:
-                infonce = self.info_nce_loss(text_proto, visual_proto)
+                infonce = info_nce_loss(text_proto, visual_proto,
+                                        temperature=self.infonce_temperature)
                 total_loss = total_loss + self.infonce_weight * infonce
 
                 hard_loss = self.hard_negative_loss(text_proto, visual_proto)

@@ -134,20 +134,6 @@ def extend_cfg(cfg):
     cfg.TRAINER.ATPROMPT.ATT2_TEXT = "none"
     cfg.TRAINER.ATPROMPT.ATT3_TEXT = "none"
 
-    # Config for PromptSRC
-    cfg.TRAINER.PROMPTSRC = CN()
-    cfg.TRAINER.PROMPTSRC.N_CTX_VISION = 4  # number of context vectors at the vision branch
-    cfg.TRAINER.PROMPTSRC.N_CTX_TEXT = 4  # number of context vectors at the language branch
-    # cfg.TRAINER.PROMPTSRC.CTX_INIT = "a photo of a"  # initialization words
-    cfg.TRAINER.PROMPTSRC.CTX_INIT = ""  # initialization words
-    cfg.TRAINER.PROMPTSRC.PREC = "fp16"  # fp16, fp32, amp
-    cfg.TRAINER.PROMPTSRC.PROMPT_DEPTH_VISION = 9  # Max 12, minimum 0, for 0 it will be using shallow IVLP prompting (J=1)
-    cfg.TRAINER.PROMPTSRC.PROMPT_DEPTH_TEXT = 9  # Max 12, minimum 0, for 0 it will be using shallow IVLP prompting (J=1)
-    cfg.TRAINER.PROMPTSRC.TEXT_LOSS_WEIGHT = 25
-    cfg.TRAINER.PROMPTSRC.IMAGE_LOSS_WEIGHT = 10
-    cfg.TRAINER.PROMPTSRC.GPA_MEAN = 15
-    cfg.TRAINER.PROMPTSRC.GPA_STD = 1
-    
     cfg.DATASET.SUBSAMPLE_CLASSES = "all"  # all, base or new
 
     # Config for MetaProto
@@ -168,14 +154,15 @@ def extend_cfg(cfg):
     cfg.TRAINER.MP_RE = CN()
     cfg.TRAINER.MP_RE.USE_PROTOTYPE = True
     cfg.TRAINER.MP_RE.USE_VISUAL = True
-    cfg.TRAINER.MP_RE.USE_ASPECT = True
     cfg.TRAINER.MP_RE.N_PROTO = 20
     cfg.TRAINER.MP_RE.N_ASPECTS = 4
-    cfg.TRAINER.MP_RE.PROTO_AGG_METHOD = "mean"
-    cfg.TRAINER.MP_RE.PROTO_WEIGHT = 1.0
     cfg.TRAINER.MP_RE.INFONCE_WEIGHT = 0.1
-    cfg.TRAINER.MP_RE.INFONCE_TEMP = 0.2     # higher temp → softer InfoNCE → less overfitting
+    cfg.TRAINER.MP_RE.INFONCE_TEMP = 0.2     # higher temp -> softer InfoNCE -> less overfitting
+    cfg.TRAINER.MP_RE.ASPECT_DIV_WEIGHT = 0.0  # aspect diversity loss weight (0 = disabled)
+    cfg.TRAINER.MP_RE.ASPECT_DIV_TYPE = "abs_cos"  # diversity loss formulation
     cfg.TRAINER.MP_RE.MPRE_LR_RATIO = 0.5    # mpre LR = base_LR * 0.5
+    cfg.TRAINER.MP_RE.GATE_LR_RATIO = 1.0    # proto_gate LR ratio (1.0 = same as base LR)
+    cfg.TRAINER.MP_RE.MPRE_WEIGHT_DECAY = 0.0005  # weight decay for MP-RE params
     cfg.TRAINER.MP_RE.GATE_TEMPERATURE = 0.5  # gate = sigmoid(proto_gate / temp)
     cfg.TRAINER.MP_RE.TEMPLATE_DIR = "templates"  # override to "templates_deepseek" for DeepSeek descs
     cfg.TRAINER.MP_RE.SINGLE_Q = False        # True: use singleQ prompts only

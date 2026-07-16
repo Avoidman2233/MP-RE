@@ -9,7 +9,7 @@ Public API:
         .get_text_prototypes(indices=None) -> prototypes
         .get_aspect_prototypes(indices=None) -> aspects
         .compute_visual_prototype(image_features, labels) -> visual_protos
-        .compute_extra_losses(text_features, image_features, labels) -> dict
+        .compute_extra_losses(image_features, labels) -> dict
 
 Constructor injection pattern:
     model = CustomCLIP(..., mpre=MPREModule(...))

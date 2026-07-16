@@ -41,7 +41,6 @@ class BaseMP_RETrainer:
         self.use_visual = getattr(mp, 'USE_VISUAL', True)
         self.infonce_weight = getattr(mp, 'INFONCE_WEIGHT', 0.1)
         self.infonce_temp = getattr(mp, 'INFONCE_TEMP', 0.07)
-        self.precision = precision_attr
 
     # ═══════════════════════════════════════════════════════════════
     # Parameter groups

@@ -9,8 +9,9 @@ Public API:
     load_gpt_descriptions(cfg, classnames, clip_model, ctx_dim, dtype) -> (padded, mask) | (None, None)
 """
 
-import torch
+import os
 import json
+import torch
 
 from clip import clip
 from mpre.models.clip_utils import load_clip_to_cpu
@@ -54,7 +55,7 @@ def load_gpt_descriptions(cfg, classnames, clip_model, ctx_dim, dtype):
     # Support custom template directory (e.g., output/templates_deepseek)
     template_dir = getattr(mp, 'TEMPLATE_DIR', 'templates')
 
-    with open(f"{template_dir}/{tf}", "r") as f:
+    with open(os.path.join(template_dir, tf), "r") as f:
         gpt_dict = json.load(f)
 
     classnames_fmt = [name.replace("_", " ") for name in classnames]

@@ -13,7 +13,6 @@ Hyperparameter rationale (see docs/ATPrompt.md for per-dataset NCTX guidance):
   - CoCoOp: Adopt per-dataset NCTX from ATPrompt.md; EPO=10 as standard.
   - MaPLe: Per-dataset NCTX+EPO from ATPrompt.md.
   - DePT: Per-dataset NCTX+EPO+WEIGHT from ATPrompt.md.
-  - PromptSRC: Standard 4+4 ctx, EPO=20 (base2new, from NEWER_SOTA reference).
 """
 
 import subprocess, os, sys, json, re, time, threading
@@ -62,11 +61,6 @@ DEPT_NCTX   = {"caltech101":4,"oxford_pets":2,"stanford_cars":2,"oxford_flowers"
 DEPT_WEIGHT = {"caltech101":0.6,"oxford_pets":0.7,"stanford_cars":0.6,"oxford_flowers":0.7,
                "food101":0.7,"fgvc_aircraft":0.7,"sun397":0.7,"dtd":0.6,"eurosat":0.7,"ucf101":0.5}
 DEPT_EPO    = 20       # from config vit_b16_ep20_bs4_lr35
-
-# PromptSRC: Standard 4+4 ctx, EPO=20 (base2new)
-PSRC_NCTX_V = 4
-PSRC_NCTX_T = 4
-PSRC_EPO    = 20
 
 # ─── Utility helpers ───────────────────────────────────────────────────
 def parse_acc(p):
@@ -151,21 +145,6 @@ def dept_tasks():
                 "dataset":ds,"nctx":nctx,"epo":DEPT_EPO,"seed":seed,
                 "nctx_override":"TRAINER.COOP.N_CTX",
                 "extra_opts":f"TRAINER.LINEAR_PROBE.WEIGHT {w}",
-                "shots":16
-            })
-    return tasks
-
-def promptsrc_tasks():
-    """PromptSRC vanilla: N_CTX_VISION=4, N_CTX_TEXT=4, EPO=20"""
-    tasks = []
-    for ds in DS_LIST:
-        for seed in range(1, 4):
-            tasks.append({
-                "method":"PromptSRC","trainer":"PromptSRC","cfg_trainer":"PromptSRC",
-                "cfg":"vit_b16_c2_ep20_batch4_4+4ctx",
-                "dataset":ds,"nctx":PSRC_NCTX_V,"nctx_t":PSRC_NCTX_T,"epo":PSRC_EPO,"seed":seed,
-                "nctx_override":"TRAINER.PROMPTSRC.N_CTX_VISION",
-                "extra_opts":f"TRAINER.PROMPTSRC.N_CTX_TEXT {PSRC_NCTX_T}",
                 "shots":16
             })
     return tasks
@@ -318,7 +297,6 @@ def main():
         ("CoCoOp", cocoop_tasks()),
         ("MaPLe", maple_tasks()),
         ("DePT", dept_tasks()),
-        ("PromptSRC", promptsrc_tasks()),
     ]
 
     for name, tasks in methods:
@@ -332,7 +310,7 @@ def main():
     print("  MASTER PIPELINE - FINAL RESULTS")
     print("="*70)
 
-    for name in ["CoOp","CoCoOp","MaPLe","DePT","PromptSRC"]:
+    for name in ["CoOp","CoCoOp","MaPLe","DePT"]:
         results = all_results.get(name, [])
         ok = sum(1 for r in results if r["status"] == "ok")
         hms = [r["hm"] for r in results if r["hm"]]

@@ -254,11 +254,6 @@ class CoCoOp_MP_RE(BaseMP_RETrainer, TrainerX):
 
     def parse_batch_train(self, batch):
         return self._parse_batch_train_mpre(batch)
-        input = batch["img"]
-        label = batch["label"]
-        input = input.to(self.device)
-        label = label.to(self.device)
-        return input, label
 
     def load_model(self, directory, epoch=None):
         self._load_model_mpre(directory, epoch, self.get_model_names())
