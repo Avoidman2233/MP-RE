@@ -172,6 +172,14 @@ saves/<name>_<timestamp>/
 
 参数: `--name` 自定义实验名，`--dry-run` 预览。
 
+## Communication
+
+共享沟通术语定义在 [.claude/GLOSSARY.md](.claude/GLOSSARY.md)。关键约定：
+- **数字 > 感觉**：判断必须有可信证据支撑
+- **3-seed avg 铁律**：HM/base/novel 一律用 3-seed average，禁止取 best
+- **全量实验 = 120/120**：任一任务失败即视为未完成
+- **重构在合入时**：子分支允许临时方案，合入 main 前达到"干净实现"
+
 ## Constraints
 
 - ViT-B/16 backbone only (no RN50, no ViT-L)
