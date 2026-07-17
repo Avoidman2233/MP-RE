@@ -1,0 +1,27 @@
+{
+  "method": "CoOp_MP_RE",
+  "dataset": "sun397",
+  "seeds": [
+    {
+      "seed": 1,
+      "base_acc": 79.337,
+      "novel_acc": 74.354,
+      "hm": 76.76472009421502
+    },
+    {
+      "seed": 2,
+      "base_acc": 80.332,
+      "novel_acc": 72.283,
+      "hm": 76.09524563116338
+    },
+    {
+      "seed": 3,
+      "base_acc": 80.492,
+      "novel_acc": 72.606,
+      "hm": 76.34589807835503
+    }
+  ],
+  "best_seed": 1,
+  "best_hm": 76.76,
+  "avg_hm": 76.4
+}

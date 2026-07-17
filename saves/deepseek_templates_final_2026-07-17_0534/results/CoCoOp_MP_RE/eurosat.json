@@ -1,0 +1,27 @@
+{
+  "method": "CoCoOp_MP_RE",
+  "dataset": "eurosat",
+  "seeds": [
+    {
+      "seed": 1,
+      "base_acc": 83.5,
+      "novel_acc": 56.615,
+      "hm": 67.47817863897512
+    },
+    {
+      "seed": 2,
+      "base_acc": 82.429,
+      "novel_acc": 55.282,
+      "hm": 66.17975293186456
+    },
+    {
+      "seed": 3,
+      "base_acc": 84.571,
+      "novel_acc": 73.333,
+      "hm": 78.55209675499037
+    }
+  ],
+  "best_seed": 3,
+  "best_hm": 78.55,
+  "avg_hm": 70.74
+}

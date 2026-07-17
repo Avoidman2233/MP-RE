@@ -1,0 +1,27 @@
+{
+  "method": "DePT_MP_RE",
+  "dataset": "oxford_flowers",
+  "seeds": [
+    {
+      "seed": 1,
+      "base_acc": 98.196,
+      "novel_acc": 71.418,
+      "hm": 82.69319664650324
+    },
+    {
+      "seed": 2,
+      "base_acc": 97.531,
+      "novel_acc": 75.035,
+      "hm": 84.81669141082253
+    },
+    {
+      "seed": 3,
+      "base_acc": 97.436,
+      "novel_acc": 75.035,
+      "hm": 84.78074876356025
+    }
+  ],
+  "best_seed": 2,
+  "best_hm": 84.82,
+  "avg_hm": 84.1
+}

@@ -1,0 +1,27 @@
+{
+  "method": "MaPLe_MP_RE",
+  "dataset": "eurosat",
+  "seeds": [
+    {
+      "seed": 1,
+      "base_acc": 92.31,
+      "novel_acc": 37.692,
+      "hm": 53.52761526745742
+    },
+    {
+      "seed": 2,
+      "base_acc": 95.619,
+      "novel_acc": 56.923,
+      "hm": 71.36290774999672
+    },
+    {
+      "seed": 3,
+      "base_acc": 96.262,
+      "novel_acc": 76.769,
+      "hm": 85.41749718836509
+    }
+  ],
+  "best_seed": 3,
+  "best_hm": 85.42,
+  "avg_hm": 70.1
+}

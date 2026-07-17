@@ -1,0 +1,27 @@
+{
+  "method": "MaPLe_MP_RE",
+  "dataset": "fgvc_aircraft",
+  "seeds": [
+    {
+      "seed": 1,
+      "base_acc": 33.433,
+      "novel_acc": 37.852,
+      "hm": 35.50553176685137
+    },
+    {
+      "seed": 2,
+      "base_acc": 35.294,
+      "novel_acc": 37.013,
+      "hm": 36.13306656340327
+    },
+    {
+      "seed": 3,
+      "base_acc": 33.854,
+      "novel_acc": 36.833,
+      "hm": 35.28072720585114
+    }
+  ],
+  "best_seed": 2,
+  "best_hm": 36.13,
+  "avg_hm": 35.64
+}

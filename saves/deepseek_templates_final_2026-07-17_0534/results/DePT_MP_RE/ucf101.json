@@ -1,0 +1,27 @@
+{
+  "method": "DePT_MP_RE",
+  "dataset": "ucf101",
+  "seeds": [
+    {
+      "seed": 1,
+      "base_acc": 85.884,
+      "novel_acc": 73.77,
+      "hm": 79.3674155360968
+    },
+    {
+      "seed": 2,
+      "base_acc": 83.144,
+      "novel_acc": 74.797,
+      "hm": 78.74993533028156
+    },
+    {
+      "seed": 3,
+      "base_acc": 83.919,
+      "novel_acc": 75.771,
+      "hm": 79.63712879954912
+    }
+  ],
+  "best_seed": 3,
+  "best_hm": 79.64,
+  "avg_hm": 79.25
+}

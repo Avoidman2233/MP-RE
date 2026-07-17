@@ -1,0 +1,27 @@
+{
+  "method": "CoOp_MP_RE",
+  "dataset": "oxford_pets",
+  "seeds": [
+    {
+      "seed": 1,
+      "base_acc": 94.896,
+      "novel_acc": 97.26,
+      "hm": 96.06345844001748
+    },
+    {
+      "seed": 2,
+      "base_acc": 94.896,
+      "novel_acc": 95.973,
+      "hm": 95.43146145261933
+    },
+    {
+      "seed": 3,
+      "base_acc": 95.694,
+      "novel_acc": 93.68,
+      "hm": 94.67629051506543
+    }
+  ],
+  "best_seed": 1,
+  "best_hm": 96.06,
+  "avg_hm": 95.39
+}

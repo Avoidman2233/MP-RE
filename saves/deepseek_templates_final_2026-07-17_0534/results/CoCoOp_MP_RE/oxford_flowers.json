@@ -1,0 +1,27 @@
+{
+  "method": "CoCoOp_MP_RE",
+  "dataset": "oxford_flowers",
+  "seeds": [
+    {
+      "seed": 1,
+      "base_acc": 96.296,
+      "novel_acc": 73.05,
+      "hm": 83.07751939815526
+    },
+    {
+      "seed": 2,
+      "base_acc": 95.347,
+      "novel_acc": 73.05,
+      "hm": 82.72235669281518
+    },
+    {
+      "seed": 3,
+      "base_acc": 95.062,
+      "novel_acc": 75.532,
+      "hm": 84.17907996764247
+    }
+  ],
+  "best_seed": 3,
+  "best_hm": 84.18,
+  "avg_hm": 83.33
+}

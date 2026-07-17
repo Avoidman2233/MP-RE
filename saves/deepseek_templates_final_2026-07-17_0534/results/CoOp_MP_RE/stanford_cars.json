@@ -1,0 +1,27 @@
+{
+  "method": "CoOp_MP_RE",
+  "dataset": "stanford_cars",
+  "seeds": [
+    {
+      "seed": 1,
+      "base_acc": 77.736,
+      "novel_acc": 72.369,
+      "hm": 74.95655153392626
+    },
+    {
+      "seed": 2,
+      "base_acc": 77.436,
+      "novel_acc": 69.497,
+      "hm": 73.25202224142977
+    },
+    {
+      "seed": 3,
+      "base_acc": 77.361,
+      "novel_acc": 67.368,
+      "hm": 72.01951022946335
+    }
+  ],
+  "best_seed": 1,
+  "best_hm": 74.96,
+  "avg_hm": 73.41
+}

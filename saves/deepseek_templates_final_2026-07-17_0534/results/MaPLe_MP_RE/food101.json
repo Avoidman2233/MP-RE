@@ -1,0 +1,27 @@
+{
+  "method": "MaPLe_MP_RE",
+  "dataset": "food101",
+  "seeds": [
+    {
+      "seed": 1,
+      "base_acc": 90.595,
+      "novel_acc": 91.667,
+      "hm": 91.12784743940043
+    },
+    {
+      "seed": 2,
+      "base_acc": 90.582,
+      "novel_acc": 91.42,
+      "hm": 90.99907077944196
+    },
+    {
+      "seed": 3,
+      "base_acc": 90.327,
+      "novel_acc": 90.78,
+      "hm": 90.55293345922577
+    }
+  ],
+  "best_seed": 1,
+  "best_hm": 91.13,
+  "avg_hm": 90.89
+}

@@ -1,0 +1,27 @@
+{
+  "method": "MaPLe_MP_RE",
+  "dataset": "oxford_pets",
+  "seeds": [
+    {
+      "seed": 1,
+      "base_acc": 95.109,
+      "novel_acc": 97.092,
+      "hm": 96.09027037320304
+    },
+    {
+      "seed": 2,
+      "base_acc": 95.268,
+      "novel_acc": 97.26,
+      "hm": 96.25369483919222
+    },
+    {
+      "seed": 3,
+      "base_acc": 95.056,
+      "novel_acc": 83.11,
+      "hm": 88.68251136580493
+    }
+  ],
+  "best_seed": 2,
+  "best_hm": 96.25,
+  "avg_hm": 93.68
+}

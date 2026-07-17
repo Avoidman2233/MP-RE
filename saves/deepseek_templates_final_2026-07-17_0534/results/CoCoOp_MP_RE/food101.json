@@ -1,0 +1,27 @@
+{
+  "method": "CoCoOp_MP_RE",
+  "dataset": "food101",
+  "seeds": [
+    {
+      "seed": 1,
+      "base_acc": 90.582,
+      "novel_acc": 90.673,
+      "hm": 90.62747715649223
+    },
+    {
+      "seed": 2,
+      "base_acc": 90.739,
+      "novel_acc": 91.487,
+      "hm": 91.11146480743693
+    },
+    {
+      "seed": 3,
+      "base_acc": 90.333,
+      "novel_acc": 91.047,
+      "hm": 90.68859467416473
+    }
+  ],
+  "best_seed": 2,
+  "best_hm": 91.11,
+  "avg_hm": 90.81
+}

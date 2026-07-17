@@ -1,0 +1,27 @@
+{
+  "method": "CoCoOp_MP_RE",
+  "dataset": "fgvc_aircraft",
+  "seeds": [
+    {
+      "seed": 1,
+      "base_acc": 38.415,
+      "novel_acc": 32.753,
+      "hm": 35.35877065535071
+    },
+    {
+      "seed": 2,
+      "base_acc": 38.475,
+      "novel_acc": 9.538,
+      "hm": 15.286466165413533
+    },
+    {
+      "seed": 3,
+      "base_acc": 41.236,
+      "novel_acc": 33.233,
+      "hm": 36.804468651385136
+    }
+  ],
+  "best_seed": 3,
+  "best_hm": 36.8,
+  "avg_hm": 29.15
+}

@@ -1,0 +1,27 @@
+{
+  "method": "CoOp_MP_RE",
+  "dataset": "dtd",
+  "seeds": [
+    {
+      "seed": 1,
+      "base_acc": 79.861,
+      "novel_acc": 43.357,
+      "hm": 56.2017461247545
+    },
+    {
+      "seed": 2,
+      "base_acc": 78.356,
+      "novel_acc": 47.222,
+      "hm": 58.92954230836611
+    },
+    {
+      "seed": 3,
+      "base_acc": 79.63,
+      "novel_acc": 44.082,
+      "hm": 56.74873351008795
+    }
+  ],
+  "best_seed": 2,
+  "best_hm": 58.93,
+  "avg_hm": 57.29
+}

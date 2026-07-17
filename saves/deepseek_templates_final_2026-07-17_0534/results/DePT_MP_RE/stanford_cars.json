@@ -1,0 +1,27 @@
+{
+  "method": "DePT_MP_RE",
+  "dataset": "stanford_cars",
+  "seeds": [
+    {
+      "seed": 1,
+      "base_acc": 74.888,
+      "novel_acc": 72.444,
+      "hm": 73.64572899302257
+    },
+    {
+      "seed": 2,
+      "base_acc": 75.212,
+      "novel_acc": 72.518,
+      "hm": 73.84043614702497
+    },
+    {
+      "seed": 3,
+      "base_acc": 75.662,
+      "novel_acc": 71.429,
+      "hm": 73.48459114425764
+    }
+  ],
+  "best_seed": 2,
+  "best_hm": 73.84,
+  "avg_hm": 73.66
+}

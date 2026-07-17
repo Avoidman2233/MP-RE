@@ -1,0 +1,27 @@
+{
+  "method": "CoCoOp_MP_RE",
+  "dataset": "ucf101",
+  "seeds": [
+    {
+      "seed": 1,
+      "base_acc": 81.903,
+      "novel_acc": 76.906,
+      "hm": 79.32588352045539
+    },
+    {
+      "seed": 2,
+      "base_acc": 81.024,
+      "novel_acc": 74.365,
+      "hm": 77.55181846848876
+    },
+    {
+      "seed": 3,
+      "base_acc": 80.869,
+      "novel_acc": 73.337,
+      "hm": 76.91905442070995
+    }
+  ],
+  "best_seed": 1,
+  "best_hm": 79.33,
+  "avg_hm": 77.93
+}
