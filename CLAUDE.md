@@ -172,6 +172,18 @@ saves/<name>_<timestamp>/
 
 参数: `--name` 自定义实验名，`--dry-run` 预览。
 
+## Research Mode (此分支专用)
+
+当前分支 `寻找问题` 处于调研阶段，**不得写代码、不得跑训练**。
+
+### 强制规则
+1. 讨论任何方法、文献、领域进展时，**必须先调用 WebSearch** 查找 2024-2026 年最新工作
+2. 不得仅凭训练数据中的知识给出判断或建议
+3. 输出研究建议时必须附上搜索来源
+4. 优先搜索关键词：prompt tuning limitations, vision-language few-shot generalization,
+   mechanistic interpretability VL models, information bottleneck prompt learning,
+   adapter-based fine-tuning failure modes, 2025 2026 VL prompt learning survey
+
 ## Constraints
 
 - ViT-B/16 backbone only (no RN50, no ViT-L)
